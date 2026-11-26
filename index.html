@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101019">
+  <meta name="description" content="Sentinel Academy 多語言網絡安全學習平台">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="locales.js"></script>
+  <script defer src="curriculum.js"></script>
+  <script defer src="app.js"></script>
+  <title>學習總覽 · Sentinel Academy</title>
+</head>
+<body>
+  <a class="skip" href="#main" data-text="skip">跳至主要內容</a>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Sentinel Academy">
+        <img src="icon.svg" width="38" height="38" alt="">
+        <span><strong>Sentinel</strong><small>ACADEMY</small></span>
+      </a>
+      <nav id="navigation"></nav>
+      <div class="sidebar-foot">
+        <span class="local-icon" data-icon="shield"></span>
+        <div><strong data-text="guest">訪客模式</strong><small data-text="localShort">進度儲存在此瀏覽器</small></div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" type="button" id="mobile-menu" aria-controls="navigation" aria-expanded="false"><span data-icon="menu"></span></button>
+        <div class="breadcrumb"><span data-text="workspace">學習中心</span><span class="crumb-arrow" data-icon="chevronRight"></span><strong id="breadcrumb"></strong></div>
+        <div class="top-actions">
+          <label class="locale-control">
+            <span data-icon="globe"></span>
+            <select id="language"></select>
+            <span class="select-arrow" data-icon="chevron"></span>
+          </label>
+          <a class="avatar" href="#progress"><span data-icon="user"></span></a>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="detail"></dialog>
+  <noscript>Sentinel Academy requires JavaScript. 請啟用 JavaScript。</noscript>
+</body>
+</html>

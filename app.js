@@ -1,0 +1,516 @@
+(()=>{
+  "use strict";
+
+  const iconPaths = {
+    dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
+    book: '<path d="M12 6.5c-2.5-2-5.8-2.5-9-1.6v13.8c3.2-.9 6.5-.4 9 1.6 2.5-2 5.8-2.5 9-1.6V4.9c-3.2-.9-6.5-.4-9 1.6Zm0 0v13.8"/>',
+    flag: '<path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/>',
+    chart: '<path d="M3 3v17h18M8 16v-4m5 4V8m5 8V5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.3 12h17.4"/>',
+    user: '<circle cx="12" cy="8" r="3.1"/><path d="M5 20v-1a7 5 0 0 1 14 0v1"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    chevronRight: '<path d="m9 6 6 6-6 6"/>',
+    shield: '<path d="M12 3 4 6.5v5c0 4.7 3.2 7.7 8 9.5 4.8-1.8 8-4.8 8-9.5v-5L12 3Z"/><path d="m9 12 2 2 4-4"/>',
+    key: '<circle cx="8" cy="15.5" r="4.3"/><path d="m11 12.5 8-8 2 2-1.6 1.6 1.4 1.4-2.1 2.1-1.4-1.4-4.2 4.2"/>',
+    activity: '<path d="M3 12h4.5l2.5-6 3.2 12 2.5-6H21"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/>',
+    star: '<path d="m12 3 2.7 5.7 6.3.8-4.6 4.4 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.5l6.3-.8L12 3Z"/>',
+    spark: '<path d="M12 2.8c.8 5.9 3.3 8.4 9.2 9.2-5.9.8-8.4 3.3-9.2 9.2-.8-5.9-3.3-8.4-9.2-9.2 5.9-.8 8.4-3.3 9.2-9.2Z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    fingerprint: '<path d="M5 10a7 7 0 0 1 14-.5M4 13v2m3-3v2c0 2-.4 3.5-1.2 4.7M10 19c.6-1.1 1-3.2 1-6a1 1 0 0 1 2 0c0 3.4-.5 5.9-1.5 8m5.5-3c.4-1.7.5-3.3.5-5a5.5 5.5 0 0 0-5.5-5.5"/><path d="M20 13a16 16 0 0 1-.5 4"/>',
+    archive: '<path d="M5 8v12h14V8M3 4h18v4H3zm6 8h6"/>',
+    check: '<path d="m5 12 4 4L19 6"/>',
+    search: '<circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 5 5"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>'
+  };
+
+  const pages = { dashboard: "dashboard", paths: "book", challenges: "flag", cylab: "globe", progress: "chart" };
+  const cylabResources = [
+    { title: "cylabPaths", description: "cylabPathsDesc", icon: "book", color: "violet", url: "https://learn.cylabacademy.org/learning-paths" },
+    { title: "cylabLibrary", description: "cylabLibraryDesc", icon: "flag", color: "teal", url: "https://learn.cylabacademy.org/library" },
+    { title: "cylabGuide", description: "cylabGuideDesc", icon: "shield", color: "blue", url: "https://www.cylabacademy.org/learners.html" },
+    { title: "cylabAI", description: "cylabAIDesc", icon: "spark", color: "gold", url: "https://www.cylab.cmu.edu/news/2026/07/17-ai-learning-pathway.html" }
+  ];
+  const [cylabPaths, cylabLibrary] = cylabResources;
+  const pathById = new Map(LEARNING_PATHS.map(path => [path.id, path]));
+  const challengeById = new Map(DEFENSIVE_CHALLENGES.map(challenge => [challenge.id, challenge]));
+  const lessonById = new Map(LEARNING_PATHS.flatMap(path => path.lessons.map(lesson => [lesson.id, lesson])));
+  const main = document.querySelector("#main");
+  const language = document.querySelector("#language");
+  const navigation = document.querySelector("#navigation");
+  const sidebar = document.querySelector("#sidebar");
+  const mobileMenu = document.querySelector("#mobile-menu");
+  const detail = document.querySelector("#detail");
+  const storageKey = "sentinel-academy-v1";
+
+  let state = readState();
+  let activeDetail = null;
+  let page = selectedPage();
+  let query = "";
+  let level = "";
+  let opener = null;
+
+  function readState() {
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey)) ?? {};
+      return {
+        language: Object.hasOwn(LANGUAGE_NAMES, value.language) ? value.language : "zh-Hant",
+        history: Array.isArray(value.history) ? value.history.filter(id => lessonById.has(id) || challengeById.has(id)) : [],
+        current: pathById.has(value.current) ? value.current : null
+      };
+    } catch {
+      return { language: "zh-Hant", history: [], current: null };
+    }
+  }
+
+  function storeState() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    } catch {
+      // The site remains usable while this tab is open if storage is blocked.
+    }
+  }
+
+  function translate(key, values = {}) {
+    return MESSAGES[state.language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  }
+
+  function content(item) {
+    return item.text[state.language];
+  }
+
+  function number(value) {
+    return new Intl.NumberFormat(state.language).format(value);
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  }
+
+  function icon(name) {
+    return `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
+  }
+
+  function tile(name, color) {
+    return `<span class="tile ${color}" aria-hidden="true">${icon(name)}</span>`;
+  }
+
+  function selectedPage() {
+    const route = location.hash.slice(1);
+    return Object.hasOwn(pages, route) ? route : "dashboard";
+  }
+
+  function isDone(id) {
+    return state.history.includes(id);
+  }
+
+  function complete(id) {
+    if (isDone(id)) return;
+    state.history = [...new Set([id, ...state.history, ...readState().history])];
+    storeState();
+  }
+
+  function currentLesson(path) {
+    const firstIncomplete = path.lessons.findIndex(lesson => !isDone(lesson.id));
+    return firstIncomplete < 0 ? 0 : firstIncomplete;
+  }
+
+  function heading(title, description) {
+    return `<div class="page-heading"><h1>${translate(title)}</h1><p>${translate(description)}</p></div>`;
+  }
+
+  function section(title, description, href, link) {
+    return `<div class="section-heading"><div><h2>${translate(title)}</h2><p>${translate(description)}</p></div><a class="text-link" href="#${href}">${translate(link)}</a></div>`;
+  }
+
+  function cylabLink(resource, label) {
+    const text = translate(label);
+    const accessibleName = label === resource.title ? text : `${text} · ${translate(resource.title)}`;
+    return `<a class="button" href="${resource.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(accessibleName)}">${icon("globe")}${text}</a>`;
+  }
+
+  function cylab() {
+    return `${heading("cylab", "cylabIntro")}
+      <div class="card-grid resource-grid">${cylabResources.map(resource => `
+        <article class="challenge-card resource-card">
+          ${tile(resource.icon, resource.color)}
+          <h2>${translate(resource.title)}</h2>
+          <p>${translate(resource.description)}</p>
+          ${cylabLink(resource, "cylabOpen")}
+        </article>`).join("")}</div>
+      <p class="resource-note">${translate("cylabNote")}</p>`;
+  }
+
+  function progressBar(done, total) {
+    const info = translate("pathCompletion", { done: number(done), total: number(total) });
+    return `<div class="bar" role="progressbar" aria-label="${translate("courseProgress")}" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}" aria-valuetext="${info}"><span style="width:${done / total * 100}%"></span></div>`;
+  }
+
+  function stats() {
+    const history = new Set(state.history);
+    const lessonCount = [...lessonById.keys()].filter(id => history.has(id)).length;
+    const solved = DEFENSIVE_CHALLENGES.filter(item => history.has(item.id));
+    const points = solved.reduce((sum, item) => sum + item.score, 0);
+    const cells = [
+      { label: "lessonsDone", value: lessonCount, icon: "book", color: "violet" },
+      { label: "challengesDone", value: solved.length, icon: "flag", color: "teal" },
+      { label: "points", value: points, icon: "trophy", color: "gold" }
+    ];
+    return `<div class="stats">${cells.map(cell => `<div class="stat">${tile(cell.icon, cell.color)}<dl><dt>${translate(cell.label)}</dt><dd>${number(cell.value)}</dd></dl></div>`).join("")}</div>`;
+  }
+
+  function pathCard(path) {
+    const { title, description } = content(path);
+    const done = path.lessons.filter(lesson => isDone(lesson.id)).length;
+    const label = done === 0 ? "explore" : done === path.lessons.length ? "review" : "resume";
+    return `<article class="path-card">
+      <div class="card-art ${path.color}">${tile(path.icon, path.color)}${icon(path.icon)}</div>
+      <div class="card-body">
+        <span class="category">${translate(path.level)}</span>
+        <h3>${escapeHtml(title)}</h3>
+        <p>${escapeHtml(description)}</p>
+        <div class="card-meta">
+          <span>${icon("book")}${translate("lessons", { n: number(path.lessons.length) })}</span>
+          <span>${icon("clock")}${translate("minutes", { n: number(path.minutes) })}</span>
+        </div>
+        ${progressBar(done, path.lessons.length)}
+        <button type="button" class="button" data-path="${path.id}">${translate(label)}</button>
+      </div>
+    </article>`;
+  }
+
+  function challengeCard(challenge) {
+    const { title, scenario } = content(challenge);
+    const done = isDone(challenge.id);
+    return `<article class="challenge-card">
+      <div class="challenge-top">
+        ${tile(challenge.icon, challenge.color)}
+        <span class="badge ${done ? "teal" : challenge.level === "beginner" ? "violet" : "gold"}">${translate(done ? "completed" : challenge.level)}</span>
+      </div>
+      <span class="category">${translate(challenge.topic)}</span>
+      <h3>${escapeHtml(title)}</h3>
+      <p>${escapeHtml(scenario)}</p>
+      <div class="card-meta"><span>${icon("star")}+${number(challenge.score)}</span></div>
+      <button type="button" class="button" data-challenge="${challenge.id}">${translate(done ? "review" : "open")}</button>
+    </article>`;
+  }
+
+  function dashboard() {
+    const currentPath = pathById.get(state.current);
+    const resumePath = currentPath?.lessons.some(lesson => !isDone(lesson.id)) ? currentPath
+      : LEARNING_PATHS.find(path => path.lessons.some(lesson => !isDone(lesson.id))) ?? LEARNING_PATHS[0];
+    const hasLessonProgress = state.history.some(id => lessonById.has(id));
+    const completeAll = LEARNING_PATHS.every(path => path.lessons.every(lesson => isDone(lesson.id)));
+    return `${heading("dashboard", "subtitle")}
+      <section class="hero">
+        <div class="hero-content">
+          <span class="hero-eyebrow">${icon("spark")}${translate("heroLabel")}</span>
+          <h2>${translate("heroOne")}<span>${translate("heroTwo")}</span></h2>
+          <p>${translate("heroCopy")}</p>
+          <button type="button" class="button primary" data-path="${resumePath.id}">${icon("book")}${translate(completeAll ? "review" : hasLessonProgress ? "resume" : "start")}</button>
+        </div>
+      </section>
+      ${stats()}
+      <section class="resource-banner">
+        ${tile("globe", "violet")}
+        <div><h2>${translate("cylab")}</h2><p>${translate("cylabShort")}</p></div>
+        <a class="button" href="#cylab">${translate("cylabBrowse")}</a>
+      </section>
+      <section class="section">
+        ${section("pathHeading", "pathCaption", "paths", "allPaths")}
+        <div class="card-grid">${LEARNING_PATHS.map(pathCard).join("")}</div>
+      </section>
+      <section class="section">
+        ${section("challengeHeading", "challengeCaption", "challenges", "allChallenges")}
+        <div class="card-grid">${DEFENSIVE_CHALLENGES.slice(0, 3).map(challengeCard).join("")}</div>
+      </section>`;
+  }
+
+  function paths() {
+    return `${heading("paths", "pathIntro")}
+      <div class="resource-entry">${cylabLink(cylabPaths, "cylabPaths")}</div>
+      <div class="card-grid">${LEARNING_PATHS.map(pathCard).join("")}</div>`;
+  }
+
+  function challenges() {
+    return `${heading("challenges", "challengeIntro")}
+      <div class="resource-entry">${cylabLink(cylabLibrary, "cylabLibrary")}</div>
+      <div class="filters">
+        <label class="search-box">${icon("search")}<input type="search" id="search" aria-label="${translate("searchLabel")}" value="${escapeHtml(query)}" placeholder="${translate("search")}" autocomplete="off"></label>
+        <label class="locale-control">
+          <select class="filter-select" id="difficulty" aria-label="${translate("filter")}">
+            <option value="">${translate("anyLevel")}</option>
+            ${["beginner", "intermediate"].map(value => `<option value="${value}"${level === value ? " selected" : ""}>${translate(value)}</option>`).join("")}
+          </select>
+          <span class="select-arrow">${icon("chevron")}</span>
+        </label>
+      </div>
+      <div id="results"></div>`;
+  }
+
+  function searchTerm(value) {
+    return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase(state.language).trim();
+  }
+
+  function renderResults() {
+    const results = document.querySelector("#results");
+    const term = searchTerm(query);
+    const filtered = DEFENSIVE_CHALLENGES.filter(challenge => {
+      const { title, scenario } = content(challenge);
+      const searchable = searchTerm(`${title} ${translate(challenge.topic)} ${scenario}`);
+      return (!level || level === challenge.level) && searchable.includes(term);
+    });
+    results.innerHTML = filtered.length
+      ? `<div class="card-grid">${filtered.map(challengeCard).join("")}</div>`
+      : `<p role="status" class="empty">${translate("emptyResults")}</p>`;
+  }
+
+  function progress() {
+    const entries = [...new Set(state.history)].map(id => {
+      const item = lessonById.get(id) ?? challengeById.get(id);
+      return `<li>${icon("check")}${escapeHtml(content(item).title)}</li>`;
+    });
+    return `${heading("progress", "progressIntro")}
+      ${stats()}
+      <section class="section">
+        <div class="section-heading"><h2>${translate("history")}</h2></div>
+        ${entries.length ? `<ul class="history-list">${entries.join("")}</ul>` : `<p class="empty">${translate("noHistory")}</p>`}
+      </section>
+      <aside class="section detail-block"><p>${translate("localLong")}</p></aside>`;
+  }
+
+  const renderPage = { dashboard, paths, challenges, cylab, progress };
+
+  function render() {
+    document.documentElement.lang = state.language;
+    document.title = `${translate(page)} · Sentinel Academy`;
+    document.querySelector('meta[name="description"]').content = translate("subtitle");
+    document.querySelectorAll("[data-text]").forEach(node => {
+      node.textContent = translate(node.dataset.text);
+    });
+    language.setAttribute("aria-label", translate("language"));
+    language.value = state.language;
+    mobileMenu.setAttribute("aria-label", translate("menu"));
+    const avatar = document.querySelector(".avatar");
+    avatar.setAttribute("aria-label", translate("progress"));
+    avatar.title = translate("progress");
+    navigation.setAttribute("aria-label", translate("navLabel"));
+    navigation.innerHTML = `<p class="nav-caption">${translate("workspace")}</p>${Object.entries(pages).map(([name, glyph]) =>
+      `<a class="nav-link" href="#${name}"${page === name ? ' aria-current="page"' : ""}>${icon(glyph)}${translate(name)}</a>`
+    ).join("")}`;
+    document.querySelector("#breadcrumb").textContent = translate(page);
+    main.innerHTML = renderPage[page]();
+    if (page === "challenges") renderResults();
+  }
+
+  function closeMenu() {
+    sidebar.classList.remove("open");
+    mobileMenu.setAttribute("aria-expanded", "false");
+  }
+
+  function changeLanguage(code) {
+    if (!Object.hasOwn(LANGUAGE_NAMES, code)) return;
+    state.language = code;
+    storeState();
+    render();
+  }
+
+  function updatePage() {
+    const nextPage = selectedPage();
+    if (page === nextPage) return;
+    page = nextPage;
+    closeMenu();
+    if (detail.open) detail.close();
+    opener = null;
+    render();
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  }
+
+  function dialogHeader(title, subtitle) {
+    return `<header class="dialog-heading">
+      <div><span class="category">${escapeHtml(subtitle)}</span><h2 id="detail-title" tabindex="-1">${escapeHtml(title)}</h2></div>
+      <div class="detail-controls">
+        <label class="locale-control">
+          <span data-icon="globe">${icon("globe")}</span>
+          <select id="detail-language" aria-label="${translate("language")}">${languageOptions()}</select>
+          <span class="select-arrow">${icon("chevron")}</span>
+        </label>
+        <form method="dialog"><button class="icon-button" aria-label="${translate("close")}">${icon("close")}</button></form>
+      </div>
+    </header>`;
+  }
+
+  function pathDetail(path) {
+    const { title, description } = content(path);
+    const step = activeDetail.step;
+    const lesson = path.lessons[step];
+    const done = isDone(lesson.id);
+    const { title: lessonTitle, body } = content(lesson);
+    const completeCount = path.lessons.filter(item => isDone(item.id)).length;
+    return `${dialogHeader(title, translate(path.level))}
+      <p>${escapeHtml(description)}</p>
+      ${progressBar(completeCount, path.lessons.length)}
+      <p class="category">${translate("pathCompletion", { done: number(completeCount), total: number(path.lessons.length) })}</p>
+      <ol class="lesson-list">${path.lessons.map((item, index) =>
+        `<li><button type="button" class="button" data-step="${index}"${index === step ? ' aria-current="step"' : ""}>${icon(isDone(item.id) ? "check" : "book")}${escapeHtml(content(item).title)}</button></li>`
+      ).join("")}</ol>
+      <div class="reading">
+        <h3 id="lesson-title" tabindex="-1">${escapeHtml(lessonTitle)}</h3>
+        <p>${escapeHtml(body)}</p>
+        <div class="dialog-actions">
+          ${done ? `<span class="badge teal">${translate("completed")}</span>` : `<button type="button" class="button primary" data-action="complete-lesson">${icon("check")}${translate("lessonComplete")}</button>`}
+          ${done && step + 1 < path.lessons.length ? `<button type="button" class="button" data-step="${step + 1}">${translate("nextLesson")}</button>` : ""}
+        </div>
+        <p class="feedback success" role="status" tabindex="-1">${activeDetail.justSaved ? translate("saved") : ""}</p>
+      </div>`;
+  }
+
+  function challengeDetail(challenge) {
+    const { title, scenario, hint, explanation, options } = content(challenge);
+    const done = isDone(challenge.id);
+    const optionsHtml = options.map((option, index) => {
+      const checked = index === (done ? challenge.answer : activeDetail.choice);
+      return `<label class="option"><input type="radio" name="answer" value="${index}"${checked ? " checked" : ""}${done ? " disabled" : " required"}>${escapeHtml(option)}</label>`;
+    }).join("");
+    return `${dialogHeader(title, `${translate(challenge.topic)} · ${translate(challenge.level)} · +${number(challenge.score)}`)}
+      <p>${escapeHtml(scenario)}</p>
+      <form id="answer-form">
+        <fieldset class="options">
+          <legend>${translate("choose")}</legend>
+          ${optionsHtml}
+        </fieldset>
+        ${done
+          ? `<p class="feedback success" role="status" tabindex="-1">${translate(activeDetail.justSaved ? "correct" : "challengeComplete")} ${escapeHtml(explanation)}</p>`
+          : `<div class="dialog-actions"><button type="submit" class="button primary">${translate("check")}</button><button type="button" class="button" data-action="hint" aria-expanded="${activeDetail.hint}" aria-controls="hint-text">${translate("hint")}</button></div>
+            <p class="feedback" id="hint-text"${activeDetail.hint ? "" : " hidden"}>${escapeHtml(hint)}</p>
+            <p class="feedback retry" id="answer-feedback" role="status">${activeDetail.retry ? translate("retry") : ""}</p>`}
+      </form>`;
+  }
+
+  function renderDetail(focus) {
+    const { type, id } = activeDetail;
+    const body = type === "path" ? pathDetail(pathById.get(id)) : challengeDetail(challengeById.get(id));
+    detail.innerHTML = `<div class="dialog-content">${body}</div>`;
+    if (focus) detail.querySelector(focus)?.focus();
+  }
+
+  function openDetail(button) {
+    const { path, challenge } = button.dataset;
+    if (path) {
+      activeDetail = { type: "path", id: path, step: currentLesson(pathById.get(path)), justSaved: false };
+      state.current = path;
+      storeState();
+    } else {
+      activeDetail = { type: "challenge", id: challenge, choice: null, hint: false, retry: false, justSaved: false };
+    }
+    const attribute = path ? "data-path" : "data-challenge";
+    const selector = `[${attribute}="${path ?? challenge}"]`;
+    opener = { selector, index: [...main.querySelectorAll(selector)].indexOf(button) };
+    renderDetail();
+    detail.showModal();
+    detail.querySelector("#detail-title").focus();
+  }
+
+  document.querySelectorAll("[data-icon]").forEach(node => {
+    node.innerHTML = icon(node.dataset.icon);
+  });
+  function languageOptions() {
+    return Object.entries(LANGUAGE_NAMES).map(([code, name]) =>
+      `<option value="${code}" lang="${code}"${code === state.language ? " selected" : ""}>${escapeHtml(name)}</option>`
+    ).join("");
+  }
+
+  language.innerHTML = languageOptions();
+  language.addEventListener("change", () => changeLanguage(language.value));
+  mobileMenu.addEventListener("click", () => {
+    const open = sidebar.classList.toggle("open");
+    mobileMenu.setAttribute("aria-expanded", String(open));
+    if (open) navigation.querySelector('[aria-current="page"]')?.focus();
+  });
+  sidebar.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !sidebar.classList.contains("open")) return;
+    closeMenu();
+    mobileMenu.focus();
+  });
+  navigation.addEventListener("click", event => {
+    if (!event.target.closest('a[aria-current="page"]')) return;
+    if (sidebar.classList.contains("open")) {
+      closeMenu();
+      main.focus({ preventScroll: true });
+    }
+  });
+  document.querySelector(".skip").addEventListener("click", event => {
+    event.preventDefault();
+    main.focus();
+  });
+  window.addEventListener("hashchange", updatePage);
+  main.addEventListener("click", event => {
+    const button = event.target.closest("button[data-path], button[data-challenge]");
+    if (button) openDetail(button);
+  });
+  main.addEventListener("input", event => {
+    if (event.target.id !== "search") return;
+    query = event.target.value;
+    renderResults();
+  });
+  main.addEventListener("change", event => {
+    if (event.target.id !== "difficulty") return;
+    level = event.target.value;
+    renderResults();
+  });
+  detail.setAttribute("aria-labelledby", "detail-title");
+  detail.addEventListener("close", () => {
+    activeDetail = null;
+    if (opener) main.querySelectorAll(opener.selector)[opener.index]?.focus({ preventScroll: true });
+    opener = null;
+  });
+  detail.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || !activeDetail) return;
+    if (button.dataset.step !== undefined) {
+      activeDetail.step = Number(button.dataset.step);
+      activeDetail.justSaved = false;
+      renderDetail("#lesson-title");
+    } else if (button.dataset.action === "complete-lesson") {
+      const { id, step } = activeDetail;
+      complete(pathById.get(id).lessons[step].id);
+      activeDetail.justSaved = true;
+      render();
+      renderDetail(".feedback.success");
+    } else if (button.dataset.action === "hint") {
+      activeDetail.hint = !activeDetail.hint;
+      button.setAttribute("aria-expanded", String(activeDetail.hint));
+      detail.querySelector("#hint-text").hidden = !activeDetail.hint;
+    }
+  });
+  detail.addEventListener("change", event => {
+    if (event.target.id === "detail-language") {
+      changeLanguage(event.target.value);
+      renderDetail("#detail-language");
+      return;
+    }
+    if (event.target.name !== "answer" || !activeDetail) return;
+    activeDetail.choice = Number(event.target.value);
+    activeDetail.retry = false;
+    detail.querySelector("#answer-feedback").textContent = "";
+  });
+  detail.addEventListener("submit", event => {
+    if (event.target.id !== "answer-form") return;
+    event.preventDefault();
+    const item = challengeById.get(activeDetail.id);
+    if (activeDetail.choice !== item.answer) {
+      activeDetail.retry = true;
+      detail.querySelector("#answer-feedback").textContent = translate("retry");
+      return;
+    }
+    complete(item.id);
+    activeDetail.justSaved = true;
+    render();
+    renderDetail(".feedback.success");
+  });
+
+  render();
+})();
