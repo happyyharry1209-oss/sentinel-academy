@@ -37,6 +37,8 @@
   const pathById = new Map(LEARNING_PATHS.map(path => [path.id, path]));
   const challengeById = new Map(DEFENSIVE_CHALLENGES.map(challenge => [challenge.id, challenge]));
   const lessonById = new Map(LEARNING_PATHS.flatMap(path => path.lessons.map(lesson => [lesson.id, lesson])));
+  const featuredPaths = ["fundamentals", "network", "forensics"].map(id => pathById.get(id));
+  const featuredChallenges = ["phishing", "web-session-review", "forensics-session-evidence"].map(id => challengeById.get(id));
   const main = document.querySelector("#main");
   const language = document.querySelector("#language");
   const navigation = document.querySelector("#navigation");
@@ -50,6 +52,7 @@
   let page = selectedPage();
   let query = "";
   let level = "";
+  let topic = selectedTopic();
   let opener = null;
 
   function readState() {
@@ -98,8 +101,14 @@
   }
 
   function selectedPage() {
-    const route = location.hash.slice(1);
+    const route = location.hash.slice(1).split("?")[0];
     return Object.hasOwn(pages, route) ? route : "dashboard";
+  }
+
+  function selectedTopic() {
+    const [, queryString] = location.hash.split("?");
+    const value = new URLSearchParams(queryString).get("topic");
+    return selectedPage() === "challenges" && pathById.has(value) ? value : "";
   }
 
   function isDone(id) {
@@ -117,8 +126,8 @@
     return firstIncomplete < 0 ? 0 : firstIncomplete;
   }
 
-  function heading(title, description) {
-    return `<div class="page-heading"><h1>${translate(title)}</h1><p>${translate(description)}</p></div>`;
+  function heading(title, description, values) {
+    return `<div class="page-heading"><h1>${translate(title)}</h1><p>${translate(description, values)}</p></div>`;
   }
 
   function section(title, description, href, link) {
@@ -177,6 +186,7 @@
         </div>
         ${progressBar(done, path.lessons.length)}
         <button type="button" class="button" data-path="${path.id}">${translate(label)}</button>
+        ${relatedExercises(path)}
       </div>
     </article>`;
   }
@@ -220,18 +230,24 @@
       </section>
       <section class="section">
         ${section("pathHeading", "pathCaption", "paths", "allPaths")}
-        <div class="card-grid">${LEARNING_PATHS.map(pathCard).join("")}</div>
+        <div class="card-grid">${featuredPaths.map(pathCard).join("")}</div>
       </section>
       <section class="section">
         ${section("challengeHeading", "challengeCaption", "challenges", "allChallenges")}
-        <div class="card-grid">${DEFENSIVE_CHALLENGES.slice(0, 3).map(challengeCard).join("")}</div>
+        <div class="card-grid">${featuredChallenges.map(challengeCard).join("")}</div>
       </section>`;
   }
 
   function paths() {
-    return `${heading("paths", "pathIntro")}
+    return `${heading("paths", "pathIntro", { paths: number(LEARNING_PATHS.length), lessons: number(lessonById.size) })}
       <div class="resource-entry">${cylabLink(cylabPaths, "cylabPaths")}</div>
       <div class="card-grid">${LEARNING_PATHS.map(pathCard).join("")}</div>`;
+  }
+
+  function relatedExercises(path) {
+    const text = translate("relatedExercises");
+    const name = `${text} · ${content(path).title}`;
+    return `<a class="text-link practice-link" href="#challenges?topic=${encodeURIComponent(path.id)}" aria-label="${escapeHtml(name)}">${text}</a>`;
   }
 
   function challenges() {
@@ -240,6 +256,13 @@
       <div class="filters">
         <label class="search-box">${icon("search")}<input type="search" id="search" aria-label="${translate("searchLabel")}" value="${escapeHtml(query)}" placeholder="${translate("search")}" autocomplete="off"></label>
         <label class="locale-control">
+          <select class="filter-select" id="topic" aria-label="${translate("filterTopic")}">
+            <option value="">${translate("allTopics")}</option>
+            ${LEARNING_PATHS.map(({ id }) => `<option value="${id}"${topic === id ? " selected" : ""}>${translate(id)}</option>`).join("")}
+          </select>
+          <span class="select-arrow">${icon("chevron")}</span>
+        </label>
+        <label class="locale-control">
           <select class="filter-select" id="difficulty" aria-label="${translate("filter")}">
             <option value="">${translate("anyLevel")}</option>
             ${["beginner", "intermediate"].map(value => `<option value="${value}"${level === value ? " selected" : ""}>${translate(value)}</option>`).join("")}
@@ -247,6 +270,7 @@
           <span class="select-arrow">${icon("chevron")}</span>
         </label>
       </div>
+      <p class="result-count" id="result-count" role="status"></p>
       <div id="results"></div>`;
   }
 
@@ -259,9 +283,10 @@
     const term = searchTerm(query);
     const filtered = DEFENSIVE_CHALLENGES.filter(challenge => {
       const { title, scenario } = content(challenge);
-      const searchable = searchTerm(`${title} ${translate(challenge.topic)} ${scenario}`);
-      return (!level || level === challenge.level) && searchable.includes(term);
+      const searchable = searchTerm(`${title} ${translate(challenge.topic)} ${scenario} ${challenge.evidence ?? ""}`);
+      return (!topic || topic === challenge.topic) && (!level || level === challenge.level) && searchable.includes(term);
     });
+    document.querySelector("#result-count").textContent = filtered.length ? translate("resultCount", { n: number(filtered.length) }) : "";
     results.innerHTML = filtered.length
       ? `<div class="card-grid">${filtered.map(challengeCard).join("")}</div>`
       : `<p role="status" class="empty">${translate("emptyResults")}</p>`;
@@ -319,8 +344,14 @@
 
   function updatePage() {
     const nextPage = selectedPage();
-    if (page === nextPage) return;
+    const nextTopic = selectedTopic();
+    if (page === nextPage && topic === nextTopic) return;
     page = nextPage;
+    topic = nextTopic;
+    if (topic) {
+      query = "";
+      level = "";
+    }
     closeMenu();
     if (detail.open) detail.close();
     opener = null;
@@ -348,7 +379,7 @@
     const step = activeDetail.step;
     const lesson = path.lessons[step];
     const done = isDone(lesson.id);
-    const { title: lessonTitle, body } = content(lesson);
+    const { title: lessonTitle, body, practice } = content(lesson);
     const completeCount = path.lessons.filter(item => isDone(item.id)).length;
     return `${dialogHeader(title, translate(path.level))}
       <p>${escapeHtml(description)}</p>
@@ -360,12 +391,14 @@
       <div class="reading">
         <h3 id="lesson-title" tabindex="-1">${escapeHtml(lessonTitle)}</h3>
         <p>${escapeHtml(body)}</p>
+        ${practice ? `<div class="lesson-practice"><h4>${translate("lessonPractice")}</h4><p>${escapeHtml(practice)}</p></div>` : ""}
         <div class="dialog-actions">
           ${done ? `<span class="badge teal">${translate("completed")}</span>` : `<button type="button" class="button primary" data-action="complete-lesson">${icon("check")}${translate("lessonComplete")}</button>`}
           ${done && step + 1 < path.lessons.length ? `<button type="button" class="button" data-step="${step + 1}">${translate("nextLesson")}</button>` : ""}
         </div>
         <p class="feedback success" role="status" tabindex="-1">${activeDetail.justSaved ? translate("saved") : ""}</p>
-      </div>`;
+      </div>
+      ${relatedExercises(path)}`;
   }
 
   function challengeDetail(challenge) {
@@ -377,6 +410,7 @@
     }).join("");
     return `${dialogHeader(title, `${translate(challenge.topic)} · ${translate(challenge.level)} · +${number(challenge.score)}`)}
       <p>${escapeHtml(scenario)}</p>
+      ${challenge.evidence ? `<figure class="challenge-evidence"><figcaption>${translate("sampleData")}</figcaption><pre><code>${escapeHtml(challenge.evidence)}</code></pre></figure>` : ""}
       <form id="answer-form">
         <fieldset class="options">
           <legend>${translate("choose")}</legend>
@@ -457,8 +491,14 @@
     renderResults();
   });
   main.addEventListener("change", event => {
-    if (event.target.id !== "difficulty") return;
-    level = event.target.value;
+    if (event.target.id === "difficulty") {
+      level = event.target.value;
+    } else if (event.target.id === "topic") {
+      topic = event.target.value;
+      history.replaceState(null, "", topic ? `#challenges?topic=${encodeURIComponent(topic)}` : "#challenges");
+    } else {
+      return;
+    }
     renderResults();
   });
   detail.setAttribute("aria-labelledby", "detail-title");
