@@ -26,18 +26,17 @@
     close: '<path d="m6 6 12 12M18 6 6 18"/>'
   };
 
-  const pages = { dashboard: "dashboard", paths: "book", challenges: "flag", cylab: "globe", progress: "chart" };
+  const pages = { dashboard: "dashboard", paths: "book", courses: "search", challenges: "flag", cylab: "globe", progress: "chart" };
   const cylabResources = [
     { title: "cylabPaths", description: "cylabPathsDesc", icon: "book", color: "violet", url: "https://learn.cylabacademy.org/learning-paths" },
     { title: "cylabLibrary", description: "cylabLibraryDesc", icon: "flag", color: "teal", url: "https://learn.cylabacademy.org/library" },
     { title: "cylabGuide", description: "cylabGuideDesc", icon: "shield", color: "blue", url: "https://www.cylabacademy.org/learners.html" },
     { title: "cylabAI", description: "cylabAIDesc", icon: "spark", color: "gold", url: "https://www.cylab.cmu.edu/news/2026/07/17-ai-learning-pathway.html" }
   ];
-  const [cylabPaths, cylabLibrary] = cylabResources;
+  const cylabLibrary = cylabResources[1];
   const pathById = new Map(LEARNING_PATHS.map(path => [path.id, path]));
   const challengeById = new Map(DEFENSIVE_CHALLENGES.map(challenge => [challenge.id, challenge]));
   const lessonById = new Map(LEARNING_PATHS.flatMap(path => path.lessons.map(lesson => [lesson.id, lesson])));
-  const featuredPaths = ["fundamentals", "network", "forensics"].map(id => pathById.get(id));
   const featuredChallenges = ["phishing", "web-session-review", "forensics-session-evidence"].map(id => challengeById.get(id));
   const labWorkspaces = new Map();
   const main = document.querySelector("#main");
@@ -55,6 +54,7 @@
   let level = "";
   let topic = selectedTopic();
   let opener = null;
+  const workshops = createWorkshopView({ main, language: () => state.language, escapeHtml, number, icon, tile, progressBar });
 
   function readState() {
     try {
@@ -157,15 +157,6 @@
       <p class="resource-note">${translate("cylabNote")}</p>`;
   }
 
-  function workshopBanner() {
-    const { catalog, promo, browse } = WORKSHOP_TEXT[state.language];
-    return `<section class="resource-banner">
-      ${tile("book", "violet")}
-      <div><h2>${catalog}</h2><p>${promo}</p></div>
-      <a class="button primary" href="workshops.html">${browse}</a>
-    </section>`;
-  }
-
   function progressBar(done, total) {
     const info = translate("pathCompletion", { done: number(done), total: number(total) });
     return `<div class="bar" role="progressbar" aria-label="${translate("courseProgress")}" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}" aria-valuetext="${info}"><span style="width:${done / total * 100}%"></span></div>`;
@@ -177,11 +168,12 @@
     const solved = DEFENSIVE_CHALLENGES.filter(item => history.has(item.id));
     const points = solved.reduce((sum, item) => sum + item.score, 0);
     const cells = [
-      { label: "lessonsDone", value: lessonCount, icon: "book", color: "violet" },
+      { label: "completedCourses", value: workshops.completionList().length, icon: "book", color: "violet" },
+      { label: "lessonsDone", value: lessonCount, icon: "check", color: "blue" },
       { label: "challengesDone", value: solved.length, icon: "flag", color: "teal" },
       { label: "points", value: points, icon: "trophy", color: "gold" }
     ];
-    return `<div class="stats">${cells.map(cell => `<div class="stat">${tile(cell.icon, cell.color)}<dl><dt>${translate(cell.label)}</dt><dd>${number(cell.value)}</dd></dl></div>`).join("")}</div>`;
+    return `<div class="stats study-stats">${cells.map(cell => `<div class="stat">${tile(cell.icon, cell.color)}<dl><dt>${workshops.text(cell.label)}</dt><dd>${number(cell.value)}</dd></dl></div>`).join("")}</div>`;
   }
 
   function pathCard(path) {
@@ -227,42 +219,46 @@
   }
 
   function dashboard() {
-    const currentPath = pathById.get(state.current);
-    const resumePath = currentPath?.lessons.some(lesson => !isDone(lesson.id)) ? currentPath
-      : LEARNING_PATHS.find(path => path.lessons.some(lesson => !isDone(lesson.id))) ?? LEARNING_PATHS[0];
-    const hasLessonProgress = state.history.some(id => lessonById.has(id));
-    const completeAll = LEARNING_PATHS.every(path => path.lessons.every(lesson => isDone(lesson.id)));
-    return `${heading("dashboard", "subtitle")}
+    const resume = workshops.resume();
+    const shortPath = pathById.get(state.current);
+    const resumeAction = resume
+      ? `<a class="button primary" href="${workshops.route("courses", { course: resume.id, track: resume.track, from: "paths" })}">${icon("book")}${translate("resume")}</a>`
+      : shortPath?.lessons.some(lesson => !isDone(lesson.id))
+        ? `<button type="button" class="button primary" data-path="${shortPath.id}">${icon("book")}${translate("resume")}</button>`
+        : `<a class="button primary" href="#paths">${icon("book")}${translate("start")}</a>`;
+    return `<div class="page-heading"><h1>${translate("dashboard")}</h1><p>${workshops.text("overviewIntro")}</p></div>
       <section class="hero">
         <div class="hero-content">
-          <span class="hero-eyebrow">${icon("spark")}${translate("heroLabel")}</span>
-          <h2>${translate("heroOne")}<span>${translate("heroTwo")}</span></h2>
-          <p>${translate("heroCopy")}</p>
-          <button type="button" class="button primary" data-path="${resumePath.id}">${icon("book")}${translate(completeAll ? "review" : hasLessonProgress ? "resume" : "start")}</button>
+          ${resume ? "" : `<span class="hero-eyebrow">${icon("spark")}${translate("heroLabel")}</span>`}
+          ${resume ? `<h2 class="hero-course-title">${escapeHtml(workshops.courseTitle(resume))}</h2>` : `<h2>${translate("heroOne")}<span>${translate("heroTwo")}</span></h2><p>${translate("heroCopy")}</p>`}
+          ${resumeAction}
         </div>
       </section>
       ${stats()}
-      ${workshopBanner()}
-      <section class="resource-banner">
-        ${tile("globe", "violet")}
-        <div><h2>${translate("cylab")}</h2><p>${translate("cylabShort")}</p></div>
-        <a class="button" href="#cylab">${translate("cylabBrowse")}</a>
-      </section>
       <section class="section">
-        ${section("pathHeading", "pathCaption", "paths", "allPaths")}
-        <div class="card-grid">${featuredPaths.map(pathCard).join("")}</div>
+        <div class="section-heading"><div><h2>${workshops.text("trackHeading")}</h2></div><a class="text-link" href="#paths">${translate("allPaths")}</a></div>
+        ${workshops.trackGrid(true)}
       </section>
       <section class="section">
         ${section("challengeHeading", "challengeCaption", "challenges", "allChallenges")}
         <div class="card-grid">${featuredChallenges.map(challengeCard).join("")}</div>
+      </section>
+      <section class="resource-banner">
+        ${tile("globe", "violet")}
+        <div><h2>${translate("cylab")}</h2><p>${translate("cylabShort")}</p></div>
+        <a class="button" href="#cylab">${translate("cylabBrowse")}</a>
       </section>`;
   }
 
   function paths() {
-    return `${heading("paths", "pathIntro", { paths: number(LEARNING_PATHS.length), lessons: number(lessonById.size) })}
-      ${workshopBanner()}
-      <div class="resource-entry">${cylabLink(cylabPaths, "cylabPaths")}</div>
-      <div class="card-grid">${LEARNING_PATHS.map(pathCard).join("")}</div>`;
+    const track = workshops.pathDetail();
+    if (track) return track;
+    return `<div class="page-heading"><h1>${translate("paths")}</h1><p>${workshops.text("tracksIntro")}</p></div>
+      ${workshops.trackGrid()}
+      <details class="foundation-readings"><summary>${workshops.text("foundation")}</summary>
+        <p>${workshops.text("foundationIntro")}</p>
+        <div class="card-grid">${LEARNING_PATHS.map(pathCard).join("")}</div>
+      </details>`;
   }
 
   function relatedExercises(path) {
@@ -319,20 +315,26 @@
       const title = lesson ? content(lesson).title : challengeTitle(challengeById.get(id));
       return `<li>${icon("check")}${escapeHtml(title)}</li>`;
     });
+    const courses = workshops.completionList().map(course => `<li>${icon("check")}<a href="${workshops.route("courses", { course: course.id, track: course.track })}">${escapeHtml(workshops.courseTitle(course))}</a></li>`);
+    const history = [...courses, ...entries];
     return `${heading("progress", "progressIntro")}
       ${stats()}
       <section class="section">
         <div class="section-heading"><h2>${translate("history")}</h2></div>
-        ${entries.length ? `<ul class="history-list">${entries.join("")}</ul>` : `<p class="empty">${translate("noHistory")}</p>`}
+        ${history.length ? `<ul class="history-list">${history.join("")}</ul>` : `<p class="empty">${translate("noHistory")}</p>`}
       </section>
       <aside class="section detail-block"><p>${translate("localLong")}</p></aside>`;
   }
 
-  const renderPage = { dashboard, paths, challenges, cylab, progress };
+  const renderPage = { dashboard, paths, courses: workshops.view, challenges, cylab, progress };
+
+  function pageLabel(name) {
+    return name === "courses" ? workshops.text("catalog") : translate(name);
+  }
 
   function render() {
     document.documentElement.lang = state.language;
-    document.title = `${translate(page)} · Sentinel Academy`;
+    document.title = `${workshops.pageTitle(page) ?? pageLabel(page)} · Sentinel Academy`;
     document.querySelector('meta[name="description"]').content = translate("subtitle");
     document.querySelectorAll("[data-text]").forEach(node => {
       node.textContent = translate(node.dataset.text);
@@ -345,12 +347,12 @@
     avatar.title = translate("progress");
     navigation.setAttribute("aria-label", translate("navLabel"));
     navigation.innerHTML = `<p class="nav-caption">${translate("workspace")}</p>${Object.entries(pages).map(([name, glyph]) =>
-      `<a class="nav-link" href="#${name}"${page === name ? ' aria-current="page"' : ""}>${icon(glyph)}${translate(name)}</a>
-      ${name === "paths" ? `<a class="nav-link" href="workshops.html">${icon("book")}${WORKSHOP_TEXT[state.language].catalog}</a>` : ""}`
+      `<a class="nav-link" href="#${name}"${page === name ? ' aria-current="page"' : ""}>${icon(glyph)}${pageLabel(name)}</a>`
     ).join("")}`;
-    document.querySelector("#breadcrumb").textContent = translate(page);
+    document.querySelector("#breadcrumb").textContent = pageLabel(page);
     main.innerHTML = renderPage[page]();
     if (page === "challenges") renderResults();
+    workshops.afterRender(page);
   }
 
   function closeMenu() {
@@ -368,7 +370,7 @@
   function updatePage() {
     const nextPage = selectedPage();
     const nextTopic = selectedTopic();
-    if (page === nextPage && topic === nextTopic) return;
+    if (page === nextPage && topic === nextTopic && !["paths", "courses"].includes(nextPage)) return;
     page = nextPage;
     topic = nextTopic;
     if (topic) {
