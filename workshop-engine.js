@@ -42,7 +42,7 @@ const WORKSHOP_ENGINE = (()=>{
     return (a > b) - (a < b);
   }
 
-  function select(query, sourceFields, sourceRows) {
+  function select(query, sourceFields, sourceRows, lookups = {}) {
     let fields = sourceFields;
     let data = rows(fields, sourceRows);
     for (const { line, tokens: [verb, ...args] } of query) {
@@ -56,9 +56,39 @@ const WORKSHOP_ENGINE = (()=>{
         if (args.length !== 3 || (!Object.hasOwn(ops, op) && op !== "contains")) throw new WorkshopError("syntax", line);
         const numeric = sourceRows.some(row => typeof row[sourceFields.indexOf(field)] === "number")
           || data.some(row => typeof row[field] === "number");
-        if (numeric && op !== "contains" && !/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) throw new WorkshopError("number", line);
+        const otherField = value.startsWith("@") ? value.slice(1) : null;
+        if (otherField !== null) requireFields(fields, [otherField], line);
+        if (otherField === null && numeric && op !== "contains" && !/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) throw new WorkshopError("number", line);
         const target = numeric ? Number(value) : value;
-        data = data.filter(row => op === "contains" ? String(row[field]).includes(value) : ops[op](compare(row[field], target)));
+        data = data.filter(row => {
+          const expected = otherField === null ? (op === "contains" ? value : target) : row[otherField];
+          return op === "contains" ? String(row[field]).includes(expected) : ops[op](compare(row[field], expected));
+        });
+      } else if (verb === "join") {
+        const [name, currentKey, lookupKey] = args;
+        if (args.length !== 3 || !Object.hasOwn(lookups, name)) throw new WorkshopError("table", line);
+        const lookup = lookups[name];
+        requireFields(fields, [currentKey], line);
+        requireFields(lookup.fields, [lookupKey], line);
+        const added = lookup.fields.filter(field => field !== lookupKey);
+        if (added.some(field => fields.includes(field))) throw new WorkshopError("field", line);
+        const index = new Map();
+        for (const row of rows(lookup.fields, lookup.rows)) {
+          const key = row[lookupKey];
+          const entry = Object.fromEntries(added.map(field => [field, row[field]]));
+          const matches = index.get(key) ?? [];
+          matches.push(entry);
+          index.set(key, matches);
+        }
+        data = data.flatMap(row => (index.get(row[currentKey]) ?? []).map(match => ({ ...row, ...match })));
+        fields = [...fields, ...added];
+      } else if (verb === "delta") {
+        const [left, right, alias] = args;
+        requireFields(fields, [left, right], line);
+        if (args.length !== 3 || !/^[a-z][a-z0-9_]*$/i.test(alias) || fields.includes(alias)) throw new WorkshopError("syntax", line);
+        if (data.some(row => typeof row[left] !== "number" || typeof row[right] !== "number")) throw new WorkshopError("number", line);
+        data = data.map(row => ({ ...row, [alias]: row[left] - row[right] }));
+        fields = [...fields, alias];
       } else if (verb === "keep") {
         requireFields(fields, args, line);
         fields = args;
@@ -222,7 +252,13 @@ const WORKSHOP_ENGINE = (()=>{
   }
 
   function previewInput(course) {
-    if (course.mode === "query") return csv(course.fields, rows(course.fields, course.samples[0]));
+    if (course.mode === "query") {
+      const data = csv(course.fields, rows(course.fields, course.samples[0]));
+      const lookups = Object.entries(course.lookups?.[0] ?? {});
+      return lookups.length ? ["events.csv\n" + data, ...lookups.map(([name, table]) =>
+        name + ".csv\n" + csv(table.fields, rows(table.fields, table.rows))
+      )].join("\n\n") : data;
+    }
     if (course.mode === "policy") return csv(course.fields, policyRequests(course).shown);
     return Array.isArray(course.samples[0]) ? hex(course.samples[0]) : course.samples[0];
   }
@@ -247,15 +283,16 @@ const WORKSHOP_ENGINE = (()=>{
       const example = visiblePass ? null : csv([...course.fields, "decision"], shown.map(row => ({ ...row, decision: decision(expected, row) })));
       return { output: visibleOutput, checks: [visiblePass, test(hidden)], example };
     }
-    const exec = input => course.mode === "query" ? select(query, course.fields, input) : operate(query, input);
-    const expected = input => course.mode === "query" ? select(canonical, course.fields, input) : operate(canonical, input);
-    const output = await exec(course.samples[0]);
+    const execute = (commands, index) => course.mode === "query"
+      ? select(commands, course.fields, course.samples[index], course.lookups?.[index])
+      : operate(commands, course.samples[index]);
+    const output = await execute(query, 0);
     if (!validate) return { output };
     let transfer = false;
-    try { transfer = await exec(course.samples[1]) === await expected(course.samples[1]); } catch (error) {
+    try { transfer = await execute(query, 1) === await execute(canonical, 1); } catch (error) {
       if (!(error instanceof WorkshopError)) throw error;
     }
-    const example = await expected(course.samples[0]);
+    const example = await execute(canonical, 0);
     return { output, checks: [output === example, transfer], example: output === example ? null : example };
   }
 

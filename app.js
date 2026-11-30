@@ -36,6 +36,9 @@
   const cylabLibrary = cylabResources[1];
   const pathById = new Map(LEARNING_PATHS.map(path => [path.id, path]));
   const challengeById = new Map(DEFENSIVE_CHALLENGES.map(challenge => [challenge.id, challenge]));
+  const challengeTopics = new Set(DEFENSIVE_CHALLENGES.map(challenge => challenge.topic));
+  const challengeLevels = ["beginner", "intermediate", "advanced"];
+  const challengesPerPage = 12;
   const lessonById = new Map(LEARNING_PATHS.flatMap(path => path.lessons.map(lesson => [lesson.id, lesson])));
   const featuredChallenges = ["phishing", "web-session-review", "forensics-session-evidence"].map(id => challengeById.get(id));
   const labWorkspaces = new Map();
@@ -50,9 +53,7 @@
   let state = readState();
   let activeDetail = null;
   let page = selectedPage();
-  let query = "";
-  let level = "";
-  let topic = selectedTopic();
+  let challengeFilters = readChallengeFilters();
   let opener = null;
   const workshops = createWorkshopView({ main, language: () => state.language, escapeHtml, number, icon, tile, progressBar });
 
@@ -79,7 +80,7 @@
   }
 
   function translate(key, values = {}) {
-    const message = MESSAGES[state.language][key] ?? LAB_MESSAGES[state.language][key];
+    const message = MESSAGES[state.language][key] ?? LAB_MESSAGES[state.language][key] ?? WORKSHOP_TEXT[state.language][key];
     return message.replace(/\{(\w+)\}/g, (_, name) => values[name]);
   }
 
@@ -108,10 +109,16 @@
     return Object.hasOwn(pages, route) ? route : "dashboard";
   }
 
-  function selectedTopic() {
-    const [, queryString] = location.hash.split("?");
-    const value = new URLSearchParams(queryString).get("topic");
-    return selectedPage() === "challenges" && pathById.has(value) ? value : "";
+  function readChallengeFilters() {
+    const params = new URLSearchParams(page === "challenges" ? location.hash.split("?")[1] : "");
+    const topic = params.get("topic");
+    const level = params.get("level");
+    return {
+      topic: challengeTopics.has(topic) ? topic : "",
+      level: challengeLevels.includes(level) ? level : "",
+      q: (params.get("q") ?? "").slice(0, 160),
+      p: Math.max(1, Number.parseInt(params.get("p"), 10) || 1)
+    };
   }
 
   function isDone(id) {
@@ -268,27 +275,32 @@
   }
 
   function challenges() {
-    return `${heading("challenges", "labIntro")}
-      <div class="resource-entry">${cylabLink(cylabLibrary, "cylabLibrary")}</div>
+    const { q, topic, level } = challengeFilters;
+    return `<section class="study-heading teal">${tile("flag", "teal")}<div>
+        <h1>${translate("challenges")}</h1><p>${translate("labIntro")}</p>
+        <div class="study-meta"><span>${translate("practiceTotal", { n: number(DEFENSIVE_CHALLENGES.length) })}</span>
+          <span>${translate("practiceTopics", { n: number(challengeTopics.size) })}</span></div>
+      </div></section>
       <div class="filters">
-        <label class="search-box">${icon("search")}<input type="search" id="search" aria-label="${translate("searchLabel")}" value="${escapeHtml(query)}" placeholder="${translate("search")}" autocomplete="off"></label>
+        <label class="search-box">${icon("search")}<input type="search" id="search" maxlength="160" aria-label="${translate("searchLabel")}" value="${escapeHtml(q)}" placeholder="${translate("search")}" autocomplete="off"></label>
         <label class="locale-control">
           <select class="filter-select" id="topic" aria-label="${translate("filterTopic")}">
             <option value="">${translate("allTopics")}</option>
-            ${LEARNING_PATHS.map(({ id }) => `<option value="${id}"${topic === id ? " selected" : ""}>${translate(id)}</option>`).join("")}
+            ${[...challengeTopics].map(id => `<option value="${id}"${topic === id ? " selected" : ""}>${translate(id)}</option>`).join("")}
           </select>
           <span class="select-arrow">${icon("chevron")}</span>
         </label>
         <label class="locale-control">
           <select class="filter-select" id="difficulty" aria-label="${translate("filter")}">
             <option value="">${translate("anyLevel")}</option>
-            ${["beginner", "intermediate"].map(value => `<option value="${value}"${level === value ? " selected" : ""}>${translate(value)}</option>`).join("")}
+            ${challengeLevels.map(value => `<option value="${value}"${level === value ? " selected" : ""}>${translate(value)}</option>`).join("")}
           </select>
           <span class="select-arrow">${icon("chevron")}</span>
         </label>
       </div>
       <p class="result-count" id="result-count" role="status"></p>
-      <div id="results"></div>`;
+      <div id="results"></div>
+      <div class="resource-entry practice-resources">${cylabLink(cylabLibrary, "cylabLibrary")}</div>`;
   }
 
   function searchTerm(value) {
@@ -297,15 +309,28 @@
 
   function renderResults() {
     const results = document.querySelector("#results");
-    const term = searchTerm(query);
-    const filtered = DEFENSIVE_CHALLENGES.filter(challenge => {
+    const { q, level, topic, p } = challengeFilters;
+    const term = searchTerm(q);
+    const filtered = [...DEFENSIVE_CHALLENGES].reverse().filter(challenge => {
+      if ((topic && topic !== challenge.topic) || (level && level !== challenge.level)) return false;
       const lab = ACADEMY_LABS[challenge.id];
-      const searchable = searchTerm(`${challengeTitle(challenge)} ${translate(challenge.topic)} ${lab.goal[state.language]} ${lab.source}`);
-      return (!topic || topic === challenge.topic) && (!level || level === challenge.level) && searchable.includes(term);
+      return searchTerm(`${challengeTitle(challenge)} ${translate(challenge.topic)} ${lab.goal[state.language]} ${lab.source}`).includes(term);
     });
-    document.querySelector("#result-count").textContent = filtered.length ? translate("resultCount", { n: number(filtered.length) }) : "";
+    const totalPages = Math.ceil(filtered.length / challengesPerPage);
+    const current = Math.min(p, Math.max(1, totalPages));
+    const offset = (current - 1) * challengesPerPage;
+    const subset = filtered.slice(offset, offset + challengesPerPage);
+    const link = next => escapeHtml(workshops.route("challenges", { q, level, topic, p: next > 1 ? next : "" }));
+    document.querySelector("#result-count").textContent = totalPages > 1
+      ? translate("practiceShowing", { first: number(offset + 1), last: number(offset + subset.length), total: number(filtered.length) })
+      : translate("resultCount", { n: number(filtered.length) });
     results.innerHTML = filtered.length
-      ? `<div class="card-grid">${filtered.map(challengeCard).join("")}</div>`
+      ? `<div class="card-grid">${subset.map(challengeCard).join("")}</div>
+        ${totalPages > 1 ? `<nav class="course-pagination" aria-label="${translate("challenges")}">
+          ${current > 1 ? `<a class="button" href="${link(current - 1)}">${translate("previousPage")}</a>` : ""}
+          <span>${translate("pageCount", { current: number(current), total: number(totalPages) })}</span>
+          ${current < totalPages ? `<a class="button" href="${link(current + 1)}">${translate("nextPage")}</a>` : ""}
+        </nav>` : ""}`
       : `<p role="status" class="empty">${translate("emptyResults")}</p>`;
   }
 
@@ -368,15 +393,8 @@
   }
 
   function updatePage() {
-    const nextPage = selectedPage();
-    const nextTopic = selectedTopic();
-    if (page === nextPage && topic === nextTopic && !["paths", "courses"].includes(nextPage)) return;
-    page = nextPage;
-    topic = nextTopic;
-    if (topic) {
-      query = "";
-      level = "";
-    }
+    page = selectedPage();
+    challengeFilters = readChallengeFilters();
     closeMenu();
     if (detail.open) detail.close();
     opener = null;
@@ -433,6 +451,10 @@
   }
 
   function labFields(lab, work) {
+    if (lab.mode === "workflow") {
+      return `<label class="lab-input" for="lab-draft">${translate("script")}</label>
+        <textarea id="lab-draft" name="draft" data-lab-field spellcheck="false" autocapitalize="off" maxlength="2000" rows="7">${escapeHtml(work.draft)}</textarea>`;
+    }
     if (lab.mode === "editor") {
       return `<label class="lab-input" for="lab-draft">${translate("labEditor")} · <code>${escapeHtml(lab.filename)}</code></label>
         <textarea id="lab-draft" name="draft" data-lab-field spellcheck="false" maxlength="12000" rows="8" required>${escapeHtml(work.draft)}</textarea>`;
@@ -455,8 +477,9 @@
   function labResult(work) {
     const result = work.result;
     const feedback = result ? `<div class="feedback ${result.ok ? "success" : result.checks ? "retry" : ""}">
-      ${result.notes.map(note => `<p>${translate(note)}</p>`).join("")}
+      ${result.notes.map(note => `<p>${result.line ? `${translate("line", { n: number(result.line) })} · ` : ""}${translate(note)}</p>`).join("")}
       ${result.digest ? `<code>${escapeHtml(result.digest)}</code>` : ""}
+      ${result.output !== undefined ? `<figure class="challenge-evidence lab-output"><figcaption>${translate("output")}</figcaption><pre><code>${escapeHtml(result.output)}</code></pre></figure>` : ""}
       ${result.checks ? `<ul class="lab-checks">${result.checks.map(check => `
         <li class="${check.pass ? "passed" : "failed"}">${check.pass ? "✓" : "✕"} ${escapeHtml(check.label ?? translate(check.labelKey))}</li>`
       ).join("")}</ul>` : ""}
@@ -469,7 +492,8 @@
   function challengeDetail(challenge) {
     const lab = ACADEMY_LABS[challenge.id];
     const { work, hint } = activeDetail;
-    const action = { editor: "labValidate", hash: "labHash", signature: "labVerify", restore: "labRestore" }[lab.mode];
+    const workflow = lab.workflow;
+    const action = { editor: "labValidate", hash: "labHash", signature: "labVerify", restore: "labRestore", workflow: "validate" }[lab.mode];
     const evidence = lab.workingFile ? `<div class="lab-evidence-tools">
       <div class="dialog-actions">
         <button type="button" class="button" data-action="lab-original">${translate("labDownloadOriginal")}</button>
@@ -481,12 +505,15 @@
     return `${dialogHeader(challengeTitle(challenge), `${translate(challenge.topic)} · ${translate(challenge.level)} · +${number(challenge.score)}`)}
       <p>${escapeHtml(lab.goal[state.language])}</p>
       ${state.labs.includes(challenge.id) ? `<span class="badge teal">${translate("labComplete")}</span>` : ""}
+      ${workflow ? `<section class="lab-requirements"><h3>${translate("goal")}</h3>
+        <ol>${workshops.objectives(workflow).map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol></section>` : ""}
       <div class="lab-workbench">
         <section class="lab-reference">
-          <figure class="challenge-evidence"><figcaption>${translate("labSource")}</figcaption><pre><code>${escapeHtml(lab.source)}</code></pre></figure>
+          <figure class="challenge-evidence"><figcaption>${translate(workflow ? "practiceSource" : "labSource")}</figcaption><pre><code>${escapeHtml(lab.source)}</code></pre></figure>
           ${evidence}
-          <button type="button" class="button" data-action="hint" aria-expanded="${hint}" aria-controls="hint-text">${translate("hint")}</button>
-          <p class="feedback" id="hint-text"${hint ? "" : " hidden"}>${escapeHtml(content(challenge).hint)}</p>
+          ${workflow ? `<details class="lab-command-reference"${hint ? " open" : ""}><summary>${translate("reference")}</summary><pre><code>${escapeHtml(workshops.examples(workflow))}</code></pre></details>`
+            : `<button type="button" class="button" data-action="hint" aria-expanded="${hint}" aria-controls="hint-text">${translate("hint")}</button>
+          <p class="feedback" id="hint-text"${hint ? "" : " hidden"}>${escapeHtml(content(challenge).hint)}</p>`}
         </section>
         <div class="lab-work">
           <form id="lab-form">
@@ -494,6 +521,7 @@
               ${labFields(lab, work)}
               <div class="dialog-actions">
                 <button type="submit" class="button primary">${translate(work.pending ? "labBusy" : action)}</button>
+                ${workflow ? `<button type="button" class="button" data-action="lab-preview">${translate("run")}</button>` : ""}
                 <button type="button" class="button" data-action="lab-reset">${translate("labReset")}</button>
               </div>
             </fieldset>
@@ -547,7 +575,7 @@
     detail.querySelector("#lab-result > .feedback")?.remove();
   }
 
-  async function runLab(attempt, copyEvidence = false) {
+  async function runLab(attempt, { copyEvidence = false, validate = true } = {}) {
     const { id, work } = attempt;
     if (work.pending) return;
     const lab = ACADEMY_LABS[id];
@@ -558,14 +586,16 @@
       if (copyEvidence) {
         work.evidence = await ACADEMY_LAB_TOOLS.prepareEvidence(lab.workingFile);
       } else {
-        work.result = await ACADEMY_LAB_TOOLS.run(lab, work);
+        work.result = await ACADEMY_LAB_TOOLS.run(lab, work, validate);
         if (work.result.ok) {
           complete(id, true);
           render();
         }
       }
-    } catch {
-      work.result = { notes: ["labInvalid"] };
+    } catch (error) {
+      const key = error?.key;
+      const known = lab.workflow && Object.hasOwn(WORKSHOP_TEXT[state.language], key);
+      work.result = { notes: [known ? key : "labInvalid"], line: known ? error.line : null };
     } finally {
       work.pending = false;
       if (activeDetail?.work === work && detail.open) {
@@ -613,20 +643,20 @@
   });
   main.addEventListener("input", event => {
     if (event.target.id !== "search") return;
-    query = event.target.value;
-    renderResults();
+    updateChallengeFilters({ q: event.target.value });
   });
   main.addEventListener("change", event => {
     if (event.target.id === "difficulty") {
-      level = event.target.value;
+      updateChallengeFilters({ level: event.target.value });
     } else if (event.target.id === "topic") {
-      topic = event.target.value;
-      history.replaceState(null, "", topic ? `#challenges?topic=${encodeURIComponent(topic)}` : "#challenges");
-    } else {
-      return;
+      updateChallengeFilters({ topic: event.target.value });
     }
-    renderResults();
   });
+  function updateChallengeFilters(changes) {
+    challengeFilters = { ...challengeFilters, ...changes, p: 1 };
+    history.replaceState(null, "", workshops.route("challenges", { ...challengeFilters, p: "" }));
+    renderResults();
+  }
   detail.setAttribute("aria-labelledby", "detail-title");
   detail.addEventListener("close", () => {
     activeDetail = null;
@@ -662,7 +692,10 @@
           renderDetail("#lab-form fieldset > :first-child input, #lab-draft, [data-lab-sample]");
           break;
         case "lab-copy":
-          runLab(activeDetail, true);
+          runLab(activeDetail, { copyEvidence: true });
+          break;
+        case "lab-preview":
+          runLab(activeDetail, { validate: false });
           break;
         case "lab-original":
           downloadLabArtifact({ name: lab.workingFile.sourceName, data: lab.workingFile.data });
@@ -674,7 +707,7 @@
           if (work.result?.artifact) downloadLabArtifact(work.result.artifact);
           break;
         default:
-          if (!sample || work.pending || !Object.hasOwn(lab.fileSamples, sample)) return;
+          if (!sample || work.pending || !Object.hasOwn(lab.fileSamples ?? {}, sample)) return;
           work.file = null;
           work.fileName = sample;
           work.result = null;
@@ -682,6 +715,11 @@
       }
     }
   });
+  detail.addEventListener("toggle", event => {
+    if (activeDetail?.type === "challenge" && event.target.matches(".lab-command-reference")) {
+      activeDetail.hint = event.target.open;
+    }
+  }, true);
   detail.addEventListener("input", event => {
     if (activeDetail?.type !== "challenge" || !event.target.matches("[data-lab-field]")) return;
     const { work } = activeDetail;

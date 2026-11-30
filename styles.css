@@ -176,6 +176,16 @@ dialog::backdrop { background: #080710b8; backdrop-filter: blur(3px); }
 .lab-reference, .lab-work { min-width: 0; }
 .lab-reference .challenge-evidence { margin-top: 0; }
 .lab-reference .challenge-evidence pre { line-height: 1.5; }
+.practice-resources { margin-top: 1.4rem; }
+.lab-requirements { margin: 1rem 0; padding: .85rem 1rem; border: 1px solid var(--border); border-radius: .7rem; background: var(--panel); }
+.lab-requirements h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.lab-requirements ol { margin: 0; padding-inline-start: 1.3rem; color: var(--muted); }
+.lab-requirements li + li { margin-top: .25rem; }
+.lab-reference pre, .lab-output pre { max-height: 16rem; overflow: auto; }
+.lab-command-reference { margin-top: .65rem; color: var(--muted); }
+.lab-command-reference summary { cursor: pointer; min-height: 2rem; }
+.lab-command-reference pre { margin: .25rem 0 0; padding: .65rem; overflow-x: auto; border: 1px solid var(--border); border-radius: .5rem; }
+.lab-output { margin: 0 0 .7rem; }
 .lab-work fieldset { display: grid; gap: .65rem; min-width: 0; padding: 0; margin: 0; border: 0; }
 .lab-input { display: block; color: #dfd6ef; font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; }
 .lab-input .dialog-actions, .lab-input input { margin-top: .32rem; }

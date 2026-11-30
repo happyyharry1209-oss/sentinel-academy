@@ -8,6 +8,11 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
     iam: ["key", "gold"], forensics: ["fingerprint", "teal"], incident: ["activity", "blue"],
     crypto: ["key", "violet"], privacy: ["shield", "teal"], recovery: ["archive", "gold"], "ai-safety": ["spark", "violet"]
   };
+  const practiceTopics = {
+    workfiles: "fundamentals", netops: "network", "web-defense": "web", iam: "identity",
+    forensics: "forensics", incident: "defense", crypto: "cryptography", privacy: "privacy",
+    recovery: "recovery", "ai-safety": "aiSafety"
+  };
   const progressKey = "sentinel-academy-workshops-v1";
   const pageSize = 12;
   const submissions = new Map();
@@ -123,7 +128,10 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
         <div class="study-meta"><span>${text("total", { n: number(track.courses.length) })}</span>
           <span>${text("completed", { done: number(count), total: number(track.courses.length) })}</span></div>
       </div>${next ? `<a class="button primary" href="${courseLink(next.id)}">${text(count ? "trackContinue" : "trackStart")}</a>` : ""}</section>
-      <p class="study-sequence-note">${text("orderedLessons")}</p>
+      <div class="study-sequence-tools">
+        <p class="study-sequence-note">${text("orderedLessons")}</p>
+        <a class="button" href="${route("challenges", { topic: practiceTopics[track.id] })}">${icon("flag")}${text("relatedExercises")}</a>
+      </div>
       <ol class="study-sequence">${track.courses.map((item, index) => {
         const done = completed.has(item.id);
         return `<li><a href="${courseLink(item.id)}"><span class="sequence-index ${done ? "teal" : color}">${done ? icon("check") : number(index + 1)}</span>
@@ -186,7 +194,14 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
   function objective(line) {
     const [verb, first, second, ...rest] = line.split(/\s+/);
     const args = [first, second, ...rest].filter(Boolean).join(", ");
-    if (verb === "where") return text(verb, { f: first, op: second, v: rest.join(" ") });
+    if (verb === "where") {
+      const value = rest.join(" ");
+      return value.startsWith("@")
+        ? text("whereField", { f: first, op: second, v: value.slice(1) })
+        : text(verb, { f: first, op: second, v: value });
+    }
+    if (verb === "join") return text(verb, { table: first, f: second, v: rest[0] });
+    if (verb === "delta") return text(verb, { f: first, v: second, alias: rest[0] });
     if (verb === "sort") return text(verb, { f: first, order: text(second ?? "asc") });
     if (verb === "sum") return text(verb, { f: first, args: [second, ...rest].join(", ") });
     if (verb === "hour" || verb === "utc") return text("times", { f: first, v: second, unit: text(verb) });
@@ -198,6 +213,7 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
 
   const reference = {
     where: ["where result >= 400", "where state = ready", 'where name contains "report"'],
+    join: ["join inventory host id"], delta: ["delta actual budget excess"],
     keep: ["keep id status"], sort: ["sort duration desc", "sort id"], unique: ["unique job region"],
     count: ["count region"], sum: ["sum bytes region"], hour: ["hour timestamp bucket"], utc: ["utc timestamp normalized"],
     limit: ["limit 3"], allow: ["allow role=reader action=read"], deny: ["deny status=suspended"],
@@ -206,9 +222,18 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
     jsoncompact: ["jsoncompact"], aesgcm: ["aesgcm KEY_HEX"], hmac256: ["hmac256 KEY_HEX"]
   };
 
+  function objectives(workflow) {
+    return workflow.target.split("\n").map(objective);
+  }
+
+  function examples(workflow) {
+    const verbs = new Set(workflow.target.split("\n").map(line => line.split(" ")[0]));
+    const instructions = [...verbs].flatMap(verb => reference[verb]);
+    if (workflow.target.includes(" @")) instructions.push("where observed != @requested");
+    return instructions.join("\n");
+  }
+
   function workshop(course) {
-    const steps = course.target.split("\n");
-    const examples = [...new Set(steps.map(line => line.split(" ")[0]))].flatMap(verb => reference[verb]);
     const state = progress();
     const fromPath = params().get("from") === "paths";
     const back = fromPath ? route("paths", { track: course.track }) : route("courses", catalogOptions());
@@ -221,7 +246,7 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
       </div></section>
       <div class="workshop-panels">
         <div class="workshop-side">
-          <section class="workshop-panel"><h2>${text("goal")}</h2><ol>${steps.map(line => `<li>${e(objective(line))}</li>`).join("")}</ol></section>
+          <section class="workshop-panel"><h2>${text("goal")}</h2><ol>${objectives(course).map(step => `<li>${e(step)}</li>`).join("")}</ol></section>
           <section class="workshop-panel"><div class="workshop-panel-head"><h2>${text("sample")}</h2>
             <button class="button" type="button" data-workshop="input">${text("downloadInput")}</button></div>
             ${course.mode === "bytes" && Array.isArray(course.samples[0]) ? `<p>${text("sampleHex")}</p>` : ""}
@@ -236,7 +261,7 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
             <button class="button" type="button" data-workshop="run">${text("run")}</button>
             <button class="button primary" type="button" data-workshop="validate">${text("validate")}</button>
           </div>
-          <details${course.level === "beginner" ? " open" : ""}><summary>${text("reference")}</summary><pre><code>${e(examples.join("\n"))}</code></pre></details>
+          <details${course.level === "beginner" ? " open" : ""}><summary>${text("reference")}</summary><pre><code>${e(examples(course))}</code></pre></details>
           <div id="workshop-result" class="workshop-result" tabindex="-1" role="status"></div>
         </section>
       </div>`;
@@ -366,5 +391,5 @@ const createWorkshopView = ({main,language,escapeHtml:e,number,icon,tile,progres
     else if (job === "script" && submission) download({ name: "commands.txt", data: submission.script.trimEnd() + "\n" });
   });
 
-  return { view, afterRender, pathDetail, trackGrid, route, text, resume, courseTitle, completionList, pageTitle };
+  return { view, afterRender, pathDetail, trackGrid, route, text, resume, courseTitle, completionList, pageTitle, objectives, examples };
 };

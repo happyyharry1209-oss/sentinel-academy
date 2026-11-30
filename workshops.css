@@ -32,6 +32,7 @@
 .study-heading p { color: var(--muted); margin-top: .38rem; max-width: 43rem; }
 .study-heading .category { color: var(--tile-ink); margin: 0 0 .3rem; }
 .study-heading .button { align-self: end; flex: 0 1 auto; }
+.study-sequence-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem 1rem; margin-bottom: .7rem; }
 .study-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; margin-top: .65rem; color: #d4c4e8; font-size: .86rem; }
 .study-meta > span + span:not(.badge) { position: relative; }
 .study-meta > span + span:not(.badge)::before { position: absolute; content: ""; width: .23rem; height: .23rem; border-radius: 50%; background: #a58bcb; left: -.55rem; top: 50%; transform: translateY(-50%); }
@@ -64,6 +65,7 @@
 .study-track .card-meta { justify-content: space-between; }
 .study-track .card-body { gap: .62rem; }
 .study-sequence-note { color: var(--muted); margin: 0 0 .75rem; }
+.study-sequence-tools .study-sequence-note { margin: 0; }
 .study-sequence { display: grid; gap: .45rem; list-style: none; margin: 0; padding: 0; }
 .study-sequence a { display: flex; align-items: center; gap: .75rem; min-width: 0; padding: .52rem .65rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--panel); }
 .study-sequence a:hover { border-color: #9270ba; background: #221c30; }

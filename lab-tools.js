@@ -144,7 +144,19 @@ const ACADEMY_LAB_TOOLS = (()=>{
     return { ok, notes: [note, ok ? "labPassed" : "labBoth"], digest };
   }
 
-  function run(lab, work) {
+  async function runWorkflow(workflow, draft, validate) {
+    const { output, checks } = await WORKSHOP_ENGINE.run(workflow, draft, validate);
+    const ok = checks?.every(Boolean) ?? false;
+    return {
+      ok, output,
+      notes: checks ? [ok ? "labPassed" : "checkAgain"] : [],
+      checks: checks?.map((pass, index) => ({ pass, labelKey: index === 0 ? "shown" : "hidden" })),
+      artifact: { name: workflow.mode === "bytes" ? "result.txt" : "result.csv", data: output }
+    };
+  }
+
+  function run(lab, work, validate = true) {
+    if (lab.mode === "workflow") return runWorkflow(lab.workflow, work.draft, validate);
     if (lab.mode === "editor") return runEditor(lab, work);
     if (lab.mode === "restore") return restore(lab, work);
     return verifyFiles(lab, work);
