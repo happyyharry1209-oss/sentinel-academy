@@ -157,6 +157,15 @@
       <p class="resource-note">${translate("cylabNote")}</p>`;
   }
 
+  function workshopBanner() {
+    const { catalog, promo, browse } = WORKSHOP_TEXT[state.language];
+    return `<section class="resource-banner">
+      ${tile("book", "violet")}
+      <div><h2>${catalog}</h2><p>${promo}</p></div>
+      <a class="button primary" href="workshops.html">${browse}</a>
+    </section>`;
+  }
+
   function progressBar(done, total) {
     const info = translate("pathCompletion", { done: number(done), total: number(total) });
     return `<div class="bar" role="progressbar" aria-label="${translate("courseProgress")}" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}" aria-valuetext="${info}"><span style="width:${done / total * 100}%"></span></div>`;
@@ -233,6 +242,7 @@
         </div>
       </section>
       ${stats()}
+      ${workshopBanner()}
       <section class="resource-banner">
         ${tile("globe", "violet")}
         <div><h2>${translate("cylab")}</h2><p>${translate("cylabShort")}</p></div>
@@ -250,6 +260,7 @@
 
   function paths() {
     return `${heading("paths", "pathIntro", { paths: number(LEARNING_PATHS.length), lessons: number(lessonById.size) })}
+      ${workshopBanner()}
       <div class="resource-entry">${cylabLink(cylabPaths, "cylabPaths")}</div>
       <div class="card-grid">${LEARNING_PATHS.map(pathCard).join("")}</div>`;
   }
@@ -334,7 +345,8 @@
     avatar.title = translate("progress");
     navigation.setAttribute("aria-label", translate("navLabel"));
     navigation.innerHTML = `<p class="nav-caption">${translate("workspace")}</p>${Object.entries(pages).map(([name, glyph]) =>
-      `<a class="nav-link" href="#${name}"${page === name ? ' aria-current="page"' : ""}>${icon(glyph)}${translate(name)}</a>`
+      `<a class="nav-link" href="#${name}"${page === name ? ' aria-current="page"' : ""}>${icon(glyph)}${translate(name)}</a>
+      ${name === "paths" ? `<a class="nav-link" href="workshops.html">${icon("book")}${WORKSHOP_TEXT[state.language].catalog}</a>` : ""}`
     ).join("")}`;
     document.querySelector("#breadcrumb").textContent = translate(page);
     main.innerHTML = renderPage[page]();

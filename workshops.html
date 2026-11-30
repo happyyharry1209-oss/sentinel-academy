@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101019">
+  <meta name="description" content="Sentinel Academy 瀏覽器實作課程目錄">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="workshops.css">
+  <script defer src="locales.js"></script>
+  <script defer src="workshop-locales.js"></script>
+  <script defer src="workshop-data.js"></script>
+  <script defer src="workshop-engine.js"></script>
+  <script defer src="workshops.js"></script>
+  <title>課程目錄 · Sentinel Academy</title>
+</head>
+<body>
+  <a class="skip" href="#workshop-main" id="skip-content">跳至主要內容</a>
+  <header class="workshop-top">
+    <a href="./#dashboard" class="workshop-brand"><img src="icon.svg" alt="" width="34" height="34"><strong>Sentinel Academy</strong></a>
+    <nav class="workshop-nav" aria-label="Sentinel Academy">
+      <a href="./#paths" id="path-link">學習路徑</a>
+      <a href="workshops.html" id="catalog-link">課程目錄</a>
+    </nav>
+    <label class="locale-control workshop-select">
+      <select id="workshop-language" aria-label="網站語言"></select><span class="field-chevron" aria-hidden="true"></span>
+    </label>
+  </header>
+  <main id="workshop-main" tabindex="-1"></main>
+  <noscript>請啟用 JavaScript。JavaScript is required.</noscript>
+</body>
+</html>
