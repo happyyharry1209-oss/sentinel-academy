@@ -8,7 +8,7 @@ Sentinel Academy 是一個多語言網絡安全學習網站。你可以跟著短
 
 - **五種語言**。預設使用繁體中文，可切換簡體中文、英文、日文或西班牙文。介面、站內教材和練習題會一起切換。
 - **學習路徑**。八條路徑共二十四堂短課，涵蓋安全基礎、密碼學、事件應變、網絡與 DNS、網站防護、數碼鑑證、身分與權限及 AI 安全。
-- **挑戰庫**。十六道防禦情境題，支援搜尋、主題與難度篩選、提示和答題回饋。課程內可直接開啟相關練習。
+- **挑戰庫**。十六個瀏覽器實作，支援搜尋、主題與難度篩選及提示。可整理 CSV 日誌、編輯 DNS 與權限設定、計算 SHA-256、驗證 ECDSA 簽署，以及復原備份。課程內可直接開啟相關實作。
 - **學習進度**。語言偏好、完成紀錄和積分依網站網址儲存在目前的瀏覽器。
 
 課程安排參考 CyLab 的循序學習路徑，站內課文與練習由本站撰寫。CyLab 資源頁提供官方目錄、挑戰庫和入門資料的連結。官方教材使用 CyLab 提供的語言，作答與進度由 CyLab 帳戶管理。[CyLab 學習路徑](https://learn.cylabacademy.org/learning-paths) · [CyLab 挑戰庫](https://learn.cylabacademy.org/library)
@@ -32,7 +32,8 @@ Windows 也可使用 `py -m http.server 8000`。伺服器啟動後，在瀏覽�
 | `index.html`、`styles.css` | 網站版面和響應式樣式 |
 | `app.js` | 頁面導覽、語言切換、答題及進度 |
 | `locales.js` | 五種語言的介面文字 |
-| `curriculum.js`、`curriculum-expansion.js` | 學習路徑、課節及挑戰題 |
+| `curriculum.js`、`curriculum-expansion.js` | 學習路徑、課節及實作清單 |
+| `lab-content.js`、`lab-tools.js`、`lab-locales.js` | 任務資料、實作驗證及介面翻譯 |
 | `hero.jpg`、`icon.svg` | 首頁主圖和網站圖示 |
 
 ## 部署

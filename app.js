@@ -39,6 +39,7 @@
   const lessonById = new Map(LEARNING_PATHS.flatMap(path => path.lessons.map(lesson => [lesson.id, lesson])));
   const featuredPaths = ["fundamentals", "network", "forensics"].map(id => pathById.get(id));
   const featuredChallenges = ["phishing", "web-session-review", "forensics-session-evidence"].map(id => challengeById.get(id));
+  const labWorkspaces = new Map();
   const main = document.querySelector("#main");
   const language = document.querySelector("#language");
   const navigation = document.querySelector("#navigation");
@@ -61,10 +62,11 @@
       return {
         language: Object.hasOwn(LANGUAGE_NAMES, value.language) ? value.language : "zh-Hant",
         history: Array.isArray(value.history) ? value.history.filter(id => lessonById.has(id) || challengeById.has(id)) : [],
+        labs: Array.isArray(value.labs) ? value.labs.filter(id => challengeById.has(id)) : [],
         current: pathById.has(value.current) ? value.current : null
       };
     } catch {
-      return { language: "zh-Hant", history: [], current: null };
+      return { language: "zh-Hant", history: [], labs: [], current: null };
     }
   }
 
@@ -77,7 +79,8 @@
   }
 
   function translate(key, values = {}) {
-    return MESSAGES[state.language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+    const message = MESSAGES[state.language][key] ?? LAB_MESSAGES[state.language][key];
+    return message.replace(/\{(\w+)\}/g, (_, name) => values[name]);
   }
 
   function content(item) {
@@ -115,9 +118,11 @@
     return state.history.includes(id);
   }
 
-  function complete(id) {
-    if (isDone(id)) return;
-    state.history = [...new Set([id, ...state.history, ...readState().history])];
+  function complete(id, lab = false) {
+    if (lab ? state.labs.includes(id) : isDone(id)) return;
+    const persisted = readState();
+    state.history = [...new Set([id, ...state.history, ...persisted.history])];
+    state.labs = [...new Set([...state.labs, ...persisted.labs, ...(lab ? [id] : [])])];
     storeState();
   }
 
@@ -192,19 +197,24 @@
   }
 
   function challengeCard(challenge) {
-    const { title, scenario } = content(challenge);
-    const done = isDone(challenge.id);
+    const lab = ACADEMY_LABS[challenge.id];
+    const title = challengeTitle(challenge);
+    const done = state.labs.includes(challenge.id);
     return `<article class="challenge-card">
       <div class="challenge-top">
         ${tile(challenge.icon, challenge.color)}
-        <span class="badge ${done ? "teal" : challenge.level === "beginner" ? "violet" : "gold"}">${translate(done ? "completed" : challenge.level)}</span>
+        <span class="badge ${done ? "teal" : challenge.level === "beginner" ? "violet" : "gold"}">${translate(done ? "labComplete" : challenge.level)}</span>
       </div>
       <span class="category">${translate(challenge.topic)}</span>
       <h3>${escapeHtml(title)}</h3>
-      <p>${escapeHtml(scenario)}</p>
+      <p>${escapeHtml(lab.goal[state.language])}</p>
       <div class="card-meta"><span>${icon("star")}+${number(challenge.score)}</span></div>
-      <button type="button" class="button" data-challenge="${challenge.id}">${translate(done ? "review" : "open")}</button>
+      <button type="button" class="button" data-challenge="${challenge.id}">${translate(done ? "review" : "labOpen")}</button>
     </article>`;
+  }
+
+  function challengeTitle(challenge) {
+    return ACADEMY_LABS[challenge.id].title?.[state.language] ?? content(challenge).title;
   }
 
   function dashboard() {
@@ -251,7 +261,7 @@
   }
 
   function challenges() {
-    return `${heading("challenges", "challengeIntro")}
+    return `${heading("challenges", "labIntro")}
       <div class="resource-entry">${cylabLink(cylabLibrary, "cylabLibrary")}</div>
       <div class="filters">
         <label class="search-box">${icon("search")}<input type="search" id="search" aria-label="${translate("searchLabel")}" value="${escapeHtml(query)}" placeholder="${translate("search")}" autocomplete="off"></label>
@@ -282,8 +292,8 @@
     const results = document.querySelector("#results");
     const term = searchTerm(query);
     const filtered = DEFENSIVE_CHALLENGES.filter(challenge => {
-      const { title, scenario } = content(challenge);
-      const searchable = searchTerm(`${title} ${translate(challenge.topic)} ${scenario} ${challenge.evidence ?? ""}`);
+      const lab = ACADEMY_LABS[challenge.id];
+      const searchable = searchTerm(`${challengeTitle(challenge)} ${translate(challenge.topic)} ${lab.goal[state.language]} ${lab.source}`);
       return (!topic || topic === challenge.topic) && (!level || level === challenge.level) && searchable.includes(term);
     });
     document.querySelector("#result-count").textContent = filtered.length ? translate("resultCount", { n: number(filtered.length) }) : "";
@@ -294,8 +304,9 @@
 
   function progress() {
     const entries = [...new Set(state.history)].map(id => {
-      const item = lessonById.get(id) ?? challengeById.get(id);
-      return `<li>${icon("check")}${escapeHtml(content(item).title)}</li>`;
+      const lesson = lessonById.get(id);
+      const title = lesson ? content(lesson).title : challengeTitle(challengeById.get(id));
+      return `<li>${icon("check")}${escapeHtml(title)}</li>`;
     });
     return `${heading("progress", "progressIntro")}
       ${stats()}
@@ -401,31 +412,86 @@
       ${relatedExercises(path)}`;
   }
 
+  function labInput(name, label, value) {
+    return `<label class="lab-input" for="lab-${name}">${translate(label)}
+      <input id="lab-${name}" name="${name}" data-lab-field value="${escapeHtml(value)}" maxlength="200" required autocomplete="off" spellcheck="false">
+    </label>`;
+  }
+
+  function labFields(lab, work) {
+    if (lab.mode === "editor") {
+      return `<label class="lab-input" for="lab-draft">${translate("labEditor")} · <code>${escapeHtml(lab.filename)}</code></label>
+        <textarea id="lab-draft" name="draft" data-lab-field spellcheck="false" maxlength="12000" rows="8" required>${escapeHtml(work.draft)}</textarea>`;
+    }
+    if (lab.mode === "restore") {
+      return labInput("snapshot", "labSnapshot", work.snapshot) + labInput("path", "labPath", work.path);
+    }
+    const samples = Object.keys(lab.fileSamples).map(name => `
+      <button type="button" class="button" data-lab-sample="${escapeHtml(name)}" aria-pressed="${!work.file && work.fileName === name}">${escapeHtml(name)}</button>`
+    ).join("");
+    return `${lab.mode === "signature" ? labInput("keyId", "labKeyId", work.keyId) : ""}
+      <div class="lab-input"><span>${translate("labFile")}</span><div class="dialog-actions">${samples}</div></div>
+      <label class="lab-input" for="lab-file">${translate("labChooseFile")}
+        <input id="lab-file" type="file" aria-describedby="lab-local">
+      </label>
+      <p class="category" id="lab-local">${translate("labLocal")}</p>
+      ${work.fileName ? `<p class="lab-selected"><code>${escapeHtml(work.fileName)}</code></p>` : ""}`;
+  }
+
+  function labResult(work) {
+    const result = work.result;
+    const feedback = result ? `<div class="feedback ${result.ok ? "success" : result.checks ? "retry" : ""}">
+      ${result.notes.map(note => `<p>${translate(note)}</p>`).join("")}
+      ${result.digest ? `<code>${escapeHtml(result.digest)}</code>` : ""}
+      ${result.checks ? `<ul class="lab-checks">${result.checks.map(check => `
+        <li class="${check.pass ? "passed" : "failed"}">${check.pass ? "✓" : "✕"} ${escapeHtml(check.label ?? translate(check.labelKey))}</li>`
+      ).join("")}</ul>` : ""}
+      ${result.artifact ? `<button type="button" class="button" data-action="lab-download">${translate("labDownload")} · ${escapeHtml(result.artifact.name)}</button>` : ""}
+    </div>` : "";
+    const trials = [...work.trials.values()].map(trial => `<li><strong>${escapeHtml(trial.name)}</strong><span>${translate(trial.note)}</span><code>${escapeHtml(trial.digest)}</code></li>`).join("");
+    return `<div id="lab-result" role="status" tabindex="-1">${feedback}${trials ? `<ul class="lab-trials">${trials}</ul>` : ""}</div>`;
+  }
+
   function challengeDetail(challenge) {
-    const { title, scenario, hint, explanation, options } = content(challenge);
-    const done = isDone(challenge.id);
-    const optionsHtml = options.map((option, index) => {
-      const checked = index === (done ? challenge.answer : activeDetail.choice);
-      return `<label class="option"><input type="radio" name="answer" value="${index}"${checked ? " checked" : ""}${done ? " disabled" : " required"}>${escapeHtml(option)}</label>`;
-    }).join("");
-    return `${dialogHeader(title, `${translate(challenge.topic)} · ${translate(challenge.level)} · +${number(challenge.score)}`)}
-      <p>${escapeHtml(scenario)}</p>
-      ${challenge.evidence ? `<figure class="challenge-evidence"><figcaption>${translate("sampleData")}</figcaption><pre><code>${escapeHtml(challenge.evidence)}</code></pre></figure>` : ""}
-      <form id="answer-form">
-        <fieldset class="options">
-          <legend>${translate("choose")}</legend>
-          ${optionsHtml}
-        </fieldset>
-        ${done
-          ? `<p class="feedback success" role="status" tabindex="-1">${translate(activeDetail.justSaved ? "correct" : "challengeComplete")} ${escapeHtml(explanation)}</p>`
-          : `<div class="dialog-actions"><button type="submit" class="button primary">${translate("check")}</button><button type="button" class="button" data-action="hint" aria-expanded="${activeDetail.hint}" aria-controls="hint-text">${translate("hint")}</button></div>
-            <p class="feedback" id="hint-text"${activeDetail.hint ? "" : " hidden"}>${escapeHtml(hint)}</p>
-            <p class="feedback retry" id="answer-feedback" role="status">${activeDetail.retry ? translate("retry") : ""}</p>`}
-      </form>`;
+    const lab = ACADEMY_LABS[challenge.id];
+    const { work, hint } = activeDetail;
+    const action = { editor: "labValidate", hash: "labHash", signature: "labVerify", restore: "labRestore" }[lab.mode];
+    const evidence = lab.workingFile ? `<div class="lab-evidence-tools">
+      <div class="dialog-actions">
+        <button type="button" class="button" data-action="lab-original">${translate("labDownloadOriginal")}</button>
+        <button type="button" class="button" data-action="lab-copy"${work.pending ? " disabled" : ""}>${translate("labCopyHash")}</button>
+      </div>
+      ${work.evidence ? `<p class="lab-copy-result" tabindex="-1"><code>${escapeHtml(work.evidence.digest)}</code></p>
+        <button type="button" class="button" data-action="lab-working">${translate("labDownload")} · ${escapeHtml(work.evidence.artifact.name)}</button>` : ""}
+    </div>` : "";
+    return `${dialogHeader(challengeTitle(challenge), `${translate(challenge.topic)} · ${translate(challenge.level)} · +${number(challenge.score)}`)}
+      <p>${escapeHtml(lab.goal[state.language])}</p>
+      ${state.labs.includes(challenge.id) ? `<span class="badge teal">${translate("labComplete")}</span>` : ""}
+      <div class="lab-workbench">
+        <section class="lab-reference">
+          <figure class="challenge-evidence"><figcaption>${translate("labSource")}</figcaption><pre><code>${escapeHtml(lab.source)}</code></pre></figure>
+          ${evidence}
+          <button type="button" class="button" data-action="hint" aria-expanded="${hint}" aria-controls="hint-text">${translate("hint")}</button>
+          <p class="feedback" id="hint-text"${hint ? "" : " hidden"}>${escapeHtml(content(challenge).hint)}</p>
+        </section>
+        <div class="lab-work">
+          <form id="lab-form">
+            <fieldset${work.pending ? " disabled" : ""}>
+              ${labFields(lab, work)}
+              <div class="dialog-actions">
+                <button type="submit" class="button primary">${translate(work.pending ? "labBusy" : action)}</button>
+                <button type="button" class="button" data-action="lab-reset">${translate("labReset")}</button>
+              </div>
+            </fieldset>
+          </form>
+          ${labResult(work)}
+        </div>
+      </div>`;
   }
 
   function renderDetail(focus) {
     const { type, id } = activeDetail;
+    detail.classList.toggle("lab-dialog", type === "challenge");
     const body = type === "path" ? pathDetail(pathById.get(id)) : challengeDetail(challengeById.get(id));
     detail.innerHTML = `<div class="dialog-content">${body}</div>`;
     if (focus) detail.querySelector(focus)?.focus();
@@ -438,7 +504,10 @@
       state.current = path;
       storeState();
     } else {
-      activeDetail = { type: "challenge", id: challenge, choice: null, hint: false, retry: false, justSaved: false };
+      if (!labWorkspaces.has(challenge)) {
+        labWorkspaces.set(challenge, ACADEMY_LAB_TOOLS.createWorkspace(ACADEMY_LABS[challenge]));
+      }
+      activeDetail = { type: "challenge", id: challenge, hint: false, work: labWorkspaces.get(challenge) };
     }
     const attribute = path ? "data-path" : "data-challenge";
     const selector = `[${attribute}="${path ?? challenge}"]`;
@@ -446,6 +515,49 @@
     renderDetail();
     detail.showModal();
     detail.querySelector("#detail-title").focus();
+  }
+
+  function downloadLabArtifact(artifact) {
+    const url = URL.createObjectURL(new Blob([artifact.data]));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = artifact.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function clearLabFeedback(work) {
+    work.result = null;
+    detail.querySelector("#lab-result > .feedback")?.remove();
+  }
+
+  async function runLab(attempt, copyEvidence = false) {
+    const { id, work } = attempt;
+    if (work.pending) return;
+    const lab = ACADEMY_LABS[id];
+    work.pending = true;
+    work.result = null;
+    renderDetail();
+    try {
+      if (copyEvidence) {
+        work.evidence = await ACADEMY_LAB_TOOLS.prepareEvidence(lab.workingFile);
+      } else {
+        work.result = await ACADEMY_LAB_TOOLS.run(lab, work);
+        if (work.result.ok) {
+          complete(id, true);
+          render();
+        }
+      }
+    } catch {
+      work.result = { notes: ["labInvalid"] };
+    } finally {
+      work.pending = false;
+      if (activeDetail?.work === work && detail.open) {
+        renderDetail(copyEvidence && work.evidence ? ".lab-copy-result" : "#lab-result");
+      }
+    }
   }
 
   document.querySelectorAll("[data-icon]").forEach(node => {
@@ -524,7 +636,43 @@
       activeDetail.hint = !activeDetail.hint;
       button.setAttribute("aria-expanded", String(activeDetail.hint));
       detail.querySelector("#hint-text").hidden = !activeDetail.hint;
+    } else if (activeDetail.type === "challenge") {
+      const { id, work } = activeDetail;
+      const lab = ACADEMY_LABS[id];
+      const sample = button.dataset.labSample;
+      switch (button.dataset.action) {
+        case "lab-reset":
+          if (work.pending) return;
+          activeDetail.work = ACADEMY_LAB_TOOLS.createWorkspace(lab);
+          labWorkspaces.set(id, activeDetail.work);
+          renderDetail("#lab-form fieldset > :first-child input, #lab-draft, [data-lab-sample]");
+          break;
+        case "lab-copy":
+          runLab(activeDetail, true);
+          break;
+        case "lab-original":
+          downloadLabArtifact({ name: lab.workingFile.sourceName, data: lab.workingFile.data });
+          break;
+        case "lab-working":
+          if (work.evidence) downloadLabArtifact(work.evidence.artifact);
+          break;
+        case "lab-download":
+          if (work.result?.artifact) downloadLabArtifact(work.result.artifact);
+          break;
+        default:
+          if (!sample || work.pending || !Object.hasOwn(lab.fileSamples, sample)) return;
+          work.file = null;
+          work.fileName = sample;
+          work.result = null;
+          renderDetail('[data-lab-sample][aria-pressed="true"]');
+      }
     }
+  });
+  detail.addEventListener("input", event => {
+    if (activeDetail?.type !== "challenge" || !event.target.matches("[data-lab-field]")) return;
+    const { work } = activeDetail;
+    work[event.target.name] = event.target.value;
+    clearLabFeedback(work);
   });
   detail.addEventListener("change", event => {
     if (event.target.id === "detail-language") {
@@ -532,24 +680,19 @@
       renderDetail("#detail-language");
       return;
     }
-    if (event.target.name !== "answer" || !activeDetail) return;
-    activeDetail.choice = Number(event.target.value);
-    activeDetail.retry = false;
-    detail.querySelector("#answer-feedback").textContent = "";
+    if (activeDetail?.type !== "challenge" || event.target.id !== "lab-file") return;
+    const file = event.target.files[0];
+    if (!file) return;
+    const { work } = activeDetail;
+    work.file = file;
+    work.fileName = file.name;
+    work.result = null;
+    renderDetail("#lab-file");
   });
   detail.addEventListener("submit", event => {
-    if (event.target.id !== "answer-form") return;
+    if (event.target.id !== "lab-form" || activeDetail?.type !== "challenge") return;
     event.preventDefault();
-    const item = challengeById.get(activeDetail.id);
-    if (activeDetail.choice !== item.answer) {
-      activeDetail.retry = true;
-      detail.querySelector("#answer-feedback").textContent = translate("retry");
-      return;
-    }
-    complete(item.id);
-    activeDetail.justSaved = true;
-    render();
-    renderDetail(".feedback.success");
+    runLab(activeDetail);
   });
 
   render();

@@ -613,403 +613,181 @@ LEARNING_PATHS.push(
 DEFENSIVE_CHALLENGES.push(
   {
     "id": "network-dns-cache",
-    "answer": 1,
-    "evidence": "name: portal.example\nresolver-A: A 192.0.2.18  TTL=240\nresolver-B: A 192.0.2.42  TTL=30",
     "topic": "network",
-    "level": "beginner",
-    "score": 50,
     "icon": "globe",
     "color": "blue",
+    "level": "beginner",
+    "score": 50,
     "text": {
       "zh-Hant": {
         "title": "兩組 DNS 答案",
-        "scenario": "伺服器剛從 .18 遷移到 .42。這兩筆查詢最值得先核對甚麼？",
-        "hint": "留意舊答案的剩餘有效期。",
-        "explanation": "舊答案仍有 TTL。應先核對權威紀錄及快取到期後的結果。",
-        "options": [
-          "兩個 IP 的數字長度",
-          "權威紀錄和快取期限",
-          "兩部裝置的螢幕時間"
-        ]
+        "hint": "留意舊答案的剩餘有效期。"
       },
       "zh-Hans": {
         "title": "两组 DNS 答案",
-        "scenario": "服务器刚从 .18 迁移到 .42。这两条查询最值得先核对什么？",
-        "hint": "留意旧答案的剩余有效期。",
-        "explanation": "旧答案仍有 TTL。应先核对权威记录及缓存到期后的结果。",
-        "options": [
-          "两个 IP 的数字长度",
-          "权威记录和缓存期限",
-          "两台设备的屏幕时间"
-        ]
+        "hint": "留意旧答案的剩余有效期。"
       },
       "en": {
         "title": "Two DNS answers",
-        "scenario": "The server just moved from .18 to .42. What should you check first?",
-        "hint": "Look at the older answer’s remaining lifetime.",
-        "explanation": "The old answer still has a TTL. Check the authoritative record and compare again after the cache expires.",
-        "options": [
-          "The number of digits in each IP",
-          "The authoritative record and cache expiry",
-          "The devices’ screen time"
-        ]
+        "hint": "Look at the older answer’s remaining lifetime."
       },
       "ja": {
         "title": "二つの DNS 応答",
-        "scenario": "サーバーが .18 から .42 に変わった直後です。まず何を確認しますか？",
-        "hint": "古い応答の有効時間に注目します。",
-        "explanation": "古い応答には TTL が残っています。権威 DNS のレコードを確認し、キャッシュ失効後に再比較します。",
-        "options": [
-          "各 IP の数字の桁数",
-          "権威 DNS のレコードとキャッシュの期限",
-          "端末の画面利用時間"
-        ]
+        "hint": "古い応答の有効時間に注目します。"
       },
       "es": {
         "title": "Dos respuestas DNS",
-        "scenario": "El servidor cambió de .18 a .42. ¿Qué compruebas primero?",
-        "hint": "Observa cuánto le queda de vigencia a la respuesta anterior.",
-        "explanation": "La respuesta anterior aún tiene TTL. Comprueba el registro autoritativo y vuelve a comparar tras el vencimiento de la caché.",
-        "options": [
-          "La cantidad de dígitos de cada IP",
-          "El registro autoritativo y la caducidad de la caché",
-          "El tiempo de pantalla de los dispositivos"
-        ]
+        "hint": "Observa cuánto le queda de vigencia a la respuesta anterior."
       }
     }
   },
   {
     "id": "network-tls-name",
-    "answer": 2,
-    "evidence": "URL: https://portal.example\nCertificate SAN: reports.example\nValidation: hostname mismatch",
     "topic": "network",
-    "level": "intermediate",
-    "score": 100,
     "icon": "globe",
     "color": "blue",
+    "level": "intermediate",
+    "score": 100,
     "text": {
       "zh-Hant": {
         "title": "憑證名稱對照",
-        "scenario": "瀏覽器已連到服務，但驗證結果顯示名稱不符。下一步是甚麼？",
-        "hint": "比對網址和憑證上的名稱。",
-        "explanation": "兩個名稱不同。記下網址與錯誤並通報，由服務管理員核對部署。",
-        "options": [
-          "請使用者重設帳戶密碼",
-          "將問題紀錄為 DNS 查無網域",
-          "核對名稱並向服務管理員通報"
-        ]
+        "hint": "比對網址和憑證上的名稱。"
       },
       "zh-Hans": {
         "title": "证书名称核对",
-        "scenario": "浏览器已连接到服务，但验证结果显示名称不匹配。下一步是什么？",
-        "hint": "比对网址和证书上的名称。",
-        "explanation": "两个名称不同。记录网址与错误并报告，由服务管理员核对部署。",
-        "options": [
-          "请用户重置账户密码",
-          "将问题记录为 DNS 找不到域名",
-          "核对名称并向服务管理员报告"
-        ]
+        "hint": "比对网址和证书上的名称。"
       },
       "en": {
         "title": "Match the certificate name",
-        "scenario": "The browser reached the service and reported a hostname mismatch. What should happen next?",
-        "hint": "Compare the URL with the hostname on the certificate.",
-        "explanation": "The names differ. Record the URL and error so the service operator can check the deployment.",
-        "options": [
-          "Ask the user to reset their password",
-          "Record it as a DNS name-not-found error",
-          "Verify the names and report to the service operator"
-        ]
+        "hint": "Compare the URL with the hostname on the certificate."
       },
       "ja": {
         "title": "証明書の名前を照合する",
-        "scenario": "サービスに接続できましたが、証明書の名前が一致しません。次に何をしますか？",
-        "hint": "URL と証明書のホスト名を比べます。",
-        "explanation": "名前が異なります。URL とエラーを記録し、サービスの担当者に設定を確認してもらいます。",
-        "options": [
-          "利用者にパスワード再設定を求める",
-          "DNS の名前が存在しないエラーとして記録する",
-          "名前を照合してサービス担当者に報告する"
-        ]
+        "hint": "URL と証明書のホスト名を比べます。"
       },
       "es": {
         "title": "Comparar el nombre del certificado",
-        "scenario": "El navegador llegó al servicio e indicó que el nombre no coincide. ¿Qué haces después?",
-        "hint": "Compara la URL con el nombre del certificado.",
-        "explanation": "Los nombres difieren. Registra la URL y el error para que el responsable compruebe el despliegue.",
-        "options": [
-          "Pedir que se restablezca la contraseña",
-          "Registrarlo como nombre inexistente en DNS",
-          "Verificar los nombres y avisar al responsable"
-        ]
+        "hint": "Compara la URL con el nombre del certificado."
       }
     }
   },
   {
     "id": "web-session-review",
-    "answer": 0,
-    "evidence": "Set-Cookie: sid=DEMO; Secure; SameSite=Lax",
     "topic": "web",
-    "level": "beginner",
-    "score": 50,
     "icon": "shield",
     "color": "violet",
+    "level": "beginner",
+    "score": 50,
     "text": {
       "zh-Hant": {
         "title": "審查登入 Cookie",
-        "scenario": "這是一條模擬的 HTTP 回應。維護者想限制前端腳本讀取登入 Cookie，應補上甚麼？",
-        "hint": "三種屬性各自處理不同問題。",
-        "explanation": "HttpOnly 限制一般前端腳本讀取 Cookie。Secure 和 SameSite 各有其他用途。",
-        "options": [
-          "HttpOnly",
-          "Max-Age",
-          "Path"
-        ]
+        "hint": "三種屬性各自處理不同問題。"
       },
       "zh-Hans": {
         "title": "审查登录 Cookie",
-        "scenario": "这是一条模拟 HTTP 响应。维护者想限制前端脚本读取登录 Cookie，应加上什么？",
-        "hint": "三种属性各自处理不同问题。",
-        "explanation": "HttpOnly 限制普通前端脚本读取 Cookie。Secure 和 SameSite 各有其他用途。",
-        "options": [
-          "HttpOnly",
-          "Max-Age",
-          "Path"
-        ]
+        "hint": "三种属性各自处理不同问题。"
       },
       "en": {
         "title": "Review a session cookie",
-        "scenario": "This is a sample response. Which property should the maintainer add to limit access from page scripts?",
-        "hint": "The cookie properties address distinct risks.",
-        "explanation": "HttpOnly restricts access from ordinary page scripts. Secure and SameSite address different concerns.",
-        "options": [
-          "HttpOnly",
-          "Max-Age",
-          "Path"
-        ]
+        "hint": "The cookie properties address distinct risks."
       },
       "ja": {
         "title": "セッション Cookie を確認する",
-        "scenario": "模擬 HTTP 応答です。ページスクリプトによる読み取りを制限するには何を追加しますか？",
-        "hint": "属性によって対応するリスクが違います。",
-        "explanation": "HttpOnly は通常のページスクリプトからの読み取りを制限します。Secure と SameSite には別の用途があります。",
-        "options": [
-          "HttpOnly",
-          "Max-Age",
-          "Path"
-        ]
+        "hint": "属性によって対応するリスクが違います。"
       },
       "es": {
         "title": "Revisar una cookie de sesión",
-        "scenario": "Este es un ejemplo de respuesta HTTP. ¿Qué atributo limita la lectura desde los scripts de la página?",
-        "hint": "Cada atributo trata un riesgo distinto.",
-        "explanation": "HttpOnly restringe la lectura desde scripts de la página. Secure y SameSite tienen otros usos.",
-        "options": [
-          "HttpOnly",
-          "Max-Age",
-          "Path"
-        ]
+        "hint": "Cada atributo trata un riesgo distinto."
       }
     }
   },
   {
     "id": "web-authz-review",
-    "answer": 2,
-    "evidence": "document: budget-draft\nallowed role: finance-reviewer\ntest account: support-viewer\nserver response: 200 OK",
     "topic": "web",
-    "level": "intermediate",
-    "score": 100,
     "icon": "shield",
     "color": "violet",
+    "level": "intermediate",
+    "score": 100,
     "text": {
       "zh-Hant": {
         "title": "文件權限測試",
-        "scenario": "測試帳戶可讀取只應向財務審閱者開放的文件。維護者應先修正哪一層？",
-        "hint": "伺服器仍然傳回了文件。",
-        "explanation": "在伺服器檢查帳戶、文件和讀取權限，並補上允許及拒絕的測試。",
-        "options": [
-          "只在介面隱藏連結",
-          "更改文件顯示名稱",
-          "在伺服器檢查文件讀取權限"
-        ]
+        "hint": "伺服器仍然傳回了文件。"
       },
       "zh-Hans": {
         "title": "文档权限测试",
-        "scenario": "测试账户可以读取只应向财务审阅者开放的文档。维护者应先修正哪一层？",
-        "hint": "服务器仍返回了文档。",
-        "explanation": "在服务器检查账户、文档及读取权限，并补上允许和拒绝的测试。",
-        "options": [
-          "只在界面隐藏链接",
-          "更改文档显示名称",
-          "在服务器检查文档读取权限"
-        ]
+        "hint": "服务器仍返回了文档。"
       },
       "en": {
         "title": "Test document access",
-        "scenario": "A test account can read a document reserved for finance reviewers. What should the maintainer fix first?",
-        "hint": "The server returned the document.",
-        "explanation": "Enforce read permission for the account and document on the server. Add tests for both allowed and denied access.",
-        "options": [
-          "Hide the link in the interface",
-          "Change the document’s display name",
-          "Enforce document read permission on the server"
-        ]
+        "hint": "The server returned the document."
       },
       "ja": {
         "title": "文書のアクセスを確認する",
-        "scenario": "経理の確認担当者専用の文書を、別のテストアカウントが読めました。最初に何を修正しますか？",
-        "hint": "サーバーが文書を返しています。",
-        "explanation": "アカウントと文書を基にサーバーで閲覧権限を確認し、許可・拒否の両方をテストします。",
-        "options": [
-          "画面のリンクだけを隠す",
-          "文書の表示名を変更する",
-          "サーバーで文書の閲覧権限を確認する"
-        ]
+        "hint": "サーバーが文書を返しています。"
       },
       "es": {
         "title": "Probar el acceso a un documento",
-        "scenario": "Una cuenta de prueba puede leer un documento restringido al equipo de revisión financiera. ¿Qué se corrige primero?",
-        "hint": "El servidor entregó el documento.",
-        "explanation": "Comprueba en el servidor el permiso de lectura para esa cuenta y ese documento. Añade pruebas de acceso permitido y denegado.",
-        "options": [
-          "Ocultar el enlace en la interfaz",
-          "Cambiar el nombre visible del documento",
-          "Comprobar el permiso de lectura en el servidor"
-        ]
+        "hint": "El servidor entregó el documento."
       }
     }
   },
   {
     "id": "forensics-evidence-handling",
-    "answer": 1,
-    "evidence": "source: audit-export.json\ncollected: 09:14 UTC\ncustodian: analyst-a",
     "topic": "forensics",
-    "level": "beginner",
-    "score": 50,
     "icon": "fingerprint",
     "color": "teal",
+    "level": "beginner",
+    "score": 50,
     "text": {
       "zh-Hant": {
         "title": "交接一份原始紀錄",
-        "scenario": "你取得一份可能要交接的匯出紀錄。開始分析前，哪做法有助其他人檢查檔案完整性？",
-        "hint": "保留足以核對原始內容的資料。",
-        "explanation": "保管原始檔並記下雜湊，再使用副本分析，讓後續人員能重新核對。",
-        "options": [
-          "只保留截圖",
-          "保存原檔、記下雜湊並分析副本",
-          "先將時間改成本地格式後儲存原檔"
-        ]
+        "hint": "保留足以核對原始內容的資料。"
       },
       "zh-Hans": {
         "title": "交接一份原始日志",
-        "scenario": "你取得一份可能要交接的导出日志。开始分析前，哪种做法有助于其他人检查文件完整性？",
-        "hint": "保留足以核对原始内容的信息。",
-        "explanation": "保存原始文件并记录哈希，再使用副本分析，便于后续人员核对。",
-        "options": [
-          "只保留截图",
-          "保存原文件、记录哈希并分析副本",
-          "先将时间改为本地格式再保存原文件"
-        ]
+        "hint": "保留足以核对原始内容的信息。"
       },
       "en": {
         "title": "Hand off an original record",
-        "scenario": "You received an export that may be handed over later. What helps the next analyst verify file integrity?",
-        "hint": "Keep enough information to check the original bytes.",
-        "explanation": "Preserve the original, record its hash, and work on a copy so another analyst can verify the file.",
-        "options": [
-          "Keep screenshots only",
-          "Keep the original and its hash, then analyze a copy",
-          "Rewrite timestamps in the original first"
-        ]
+        "hint": "Keep enough information to check the original bytes."
       },
       "ja": {
         "title": "元の記録を引き継ぐ",
-        "scenario": "後で引き継ぐ可能性があるログを受け取りました。完全性を確認しやすくするには何をしますか？",
-        "hint": "元データを照合できる情報を残します。",
-        "explanation": "原本を残し、ハッシュを記録してコピーで分析すれば、次の担当者が照合できます。",
-        "options": [
-          "スクリーンショットだけを残す",
-          "原本とハッシュを保存し、コピーを分析する",
-          "先に原本の時刻を変換して上書きする"
-        ]
+        "hint": "元データを照合できる情報を残します。"
       },
       "es": {
         "title": "Entregar un registro original",
-        "scenario": "Recibiste una exportación que podrías entregar después. ¿Qué ayuda a verificar la integridad del archivo?",
-        "hint": "Conserva datos suficientes para comprobar los bytes originales.",
-        "explanation": "Conserva el original, registra su hash y analiza una copia para que otra persona pueda verificarlo.",
-        "options": [
-          "Guardar solo capturas",
-          "Guardar el original y su hash y analizar una copia",
-          "Reescribir primero las marcas de tiempo del original"
-        ]
+        "hint": "Conserva datos suficientes para comprobar los bytes originales."
       }
     }
   },
   {
     "id": "forensics-session-evidence",
-    "answer": 0,
-    "evidence": "09:01Z  sign-in  user=ana  session=S17\n09:02Z  download user=ana  session=S22\n09:03Z  download user=ana  session=S17",
     "topic": "forensics",
-    "level": "intermediate",
-    "score": 100,
     "icon": "fingerprint",
     "color": "teal",
+    "level": "intermediate",
+    "score": 100,
     "text": {
       "zh-Hant": {
         "title": "同一工作階段嗎？",
-        "scenario": "哪筆下載紀錄有欄位支持它與 09:01 的登入屬於同一工作階段？",
-        "hint": "比對 session 欄位，時間只用來排序。",
-        "explanation": "09:03 的紀錄和登入都帶有 S17。這項證據支持工作階段相同，仍然要有其他資料才能判斷操作人。",
-        "options": [
-          "09:03 的下載",
-          "09:02 的下載",
-          "只要時間相近，兩筆都是"
-        ]
+        "hint": "比對 session 欄位，時間只用來排序。"
       },
       "zh-Hans": {
         "title": "同一个会话吗？",
-        "scenario": "哪条下载日志有字段支持它与 09:01 的登录属于同一会话？",
-        "hint": "比对 session 字段，时间用来排序。",
-        "explanation": "09:03 的日志和登录都带有 S17。这支持会话相同，仍需其他资料判断实际操作者。",
-        "options": [
-          "09:03 的下载",
-          "09:02 的下载",
-          "只要时间接近，两条都是"
-        ]
+        "hint": "比对 session 字段，时间用来排序。"
       },
       "en": {
         "title": "Which session matches?",
-        "scenario": "Which download has a field supporting that it came from the same session as the 09:01 sign-in?",
-        "hint": "Compare the session field. Use time for ordering.",
-        "explanation": "The 09:03 download and the sign-in both carry S17. That supports a session match. Other evidence is needed to identify the operator.",
-        "options": [
-          "The 09:03 download",
-          "The 09:02 download",
-          "Both, because the times are close"
-        ]
+        "hint": "Compare the session field. Use time for ordering."
       },
       "ja": {
         "title": "同じセッションはどれか",
-        "scenario": "09:01 のログインと同じセッションだと裏付ける項目があるダウンロードはどれですか？",
-        "hint": "session を照合します。時刻は並び順に用います。",
-        "explanation": "09:03 のダウンロードとログインはどちらも S17 です。操作した人の特定には別の証拠が必要です。",
-        "options": [
-          "09:03 のダウンロード",
-          "09:02 のダウンロード",
-          "時刻が近いので両方"
-        ]
+        "hint": "session を照合します。時刻は並び順に用います。"
       },
       "es": {
         "title": "¿Qué sesión coincide?",
-        "scenario": "¿Qué descarga tiene un campo que respalda que procede de la sesión iniciada a las 09:01?",
-        "hint": "Compara el campo session. Usa la hora para ordenar.",
-        "explanation": "La descarga de las 09:03 y el acceso llevan S17. Esto respalda que son de la misma sesión. Identificar al operador requiere más evidencia.",
-        "options": [
-          "La descarga de las 09:03",
-          "La descarga de las 09:02",
-          "Ambas, porque los horarios están cerca"
-        ]
+        "hint": "Compara el campo session. Usa la hora para ordenar."
       }
     }
   }
@@ -1018,269 +796,121 @@ DEFENSIVE_CHALLENGES.push(
 DEFENSIVE_CHALLENGES.push(
   {
     "id": "identity-temporary-review",
-    "answer": 2,
-    "evidence": "task: read two audit folders\nwindow: 48 hours\nowner: records-team",
     "topic": "identity",
-    "level": "beginner",
-    "score": 50,
     "icon": "key",
     "color": "gold",
+    "level": "beginner",
+    "score": 50,
     "text": {
       "zh-Hant": {
         "title": "設定臨時審計權限",
-        "scenario": "審計員只有 48 小時查閱兩個資料夾。你會授予哪項權限？",
-        "hint": "同時考慮範圍、動作和時間。",
-        "explanation": "兩個資料夾的限時唯讀權限足夠完成工作。",
-        "options": [
-          "48 小時系統管理員",
-          "兩個資料夾永久唯讀",
-          "兩個資料夾 48 小時唯讀"
-        ]
+        "hint": "同時考慮範圍、動作和時間。"
       },
       "zh-Hans": {
         "title": "设置临时审计权限",
-        "scenario": "审计员只有 48 小时查看两个文件夹。你会授予哪项权限？",
-        "hint": "同时考虑范围、操作和时间。",
-        "explanation": "两个文件夹的限时只读权限足够完成工作。",
-        "options": [
-          "48 小时系统管理员",
-          "两个文件夹永久只读",
-          "两个文件夹 48 小时只读"
-        ]
+        "hint": "同时考虑范围、操作和时间。"
       },
       "en": {
         "title": "Give an auditor temporary access",
-        "scenario": "An auditor needs to read two folders over 48 hours. Which grant fits?",
-        "hint": "Consider scope, action, and duration.",
-        "explanation": "Time-limited read access to just those two folders meets the audit requirement.",
-        "options": [
-          "System administrator for 48 hours",
-          "Permanent read access to two folders",
-          "Read access to the two folders for 48 hours"
-        ]
+        "hint": "Consider scope, action, and duration."
       },
       "ja": {
         "title": "監査員に一時アクセスを付与する",
-        "scenario": "監査員が二つのフォルダーを48時間だけ読む必要があります。どの権限が適切ですか？",
-        "hint": "範囲、操作、期間を考えます。",
-        "explanation": "対象フォルダーへの期限付き読み取り権限で監査の要件を満たします。",
-        "options": [
-          "48時間のシステム管理者",
-          "二つのフォルダーの無期限読み取り",
-          "二つのフォルダーの48時間の読み取り"
-        ]
+        "hint": "範囲、操作、期間を考えます。"
       },
       "es": {
         "title": "Dar acceso temporal para una auditoría",
-        "scenario": "Una persona auditora necesita leer dos carpetas durante 48 horas. ¿Qué permiso encaja?",
-        "hint": "Considera el alcance, la acción y la duración.",
-        "explanation": "La lectura temporal de esas dos carpetas cubre la necesidad de la auditoría.",
-        "options": [
-          "Administración del sistema durante 48 horas",
-          "Lectura permanente de dos carpetas",
-          "Lectura de ambas carpetas durante 48 horas"
-        ]
+        "hint": "Considera el alcance, la acción y la duración."
       }
     }
   },
   {
     "id": "identity-offboarding-audit",
-    "answer": 1,
-    "evidence": "finance group: removed\ndirect share: payroll-review = editor\nnew role: support",
     "topic": "identity",
-    "level": "intermediate",
-    "score": 100,
     "icon": "key",
     "color": "gold",
+    "level": "intermediate",
+    "score": 100,
     "text": {
       "zh-Hant": {
         "title": "查找遺留權限",
-        "scenario": "員工轉離財務部，原群組已移除。下一步應檢查甚麼？",
-        "hint": "群組和直接分享是兩種授權途徑。",
-        "explanation": "直接分享仍授予編輯權。由資源擁有者核對及撤銷多餘權限，再驗證結果。",
-        "options": [
-          "關閉員工的支援部電郵",
-          "核對並撤銷多餘的直接分享",
-          "等待群組同步移除直接分享"
-        ]
+        "hint": "群組和直接分享是兩種授權途徑。"
       },
       "zh-Hans": {
         "title": "查找遗留权限",
-        "scenario": "员工转离财务部，原群组已移除。下一步应检查什么？",
-        "hint": "群组和直接共享是两种授权途径。",
-        "explanation": "直接共享仍授予编辑权。由资源所有者核对并撤销多余权限，再验证结果。",
-        "options": [
-          "关闭员工的支持部门邮箱",
-          "核对并撤销多余的直接共享",
-          "等待群组同步移除直接共享"
-        ]
+        "hint": "群组和直接共享是两种授权途径。"
       },
       "en": {
         "title": "Find residual access",
-        "scenario": "An employee left finance and the group was removed. What should you check next?",
-        "hint": "Groups and direct shares grant access independently.",
-        "explanation": "The direct share still grants editing. Have the resource owner verify and revoke the excess access, then confirm the result.",
-        "options": [
-          "Disable the support mailbox",
-          "Verify and revoke the unnecessary direct share",
-          "Wait for group sync to remove the direct share"
-        ]
+        "hint": "Groups and direct shares grant access independently."
       },
       "ja": {
         "title": "残ったアクセス権限を探す",
-        "scenario": "担当者は経理から異動し、元のグループは削除されました。次に何を確認しますか？",
-        "hint": "グループと直接共有は別々の権限です。",
-        "explanation": "直接共有の編集権限が残っています。所有者が不要な権限を確認し、取り消した後に結果を確かめます。",
-        "options": [
-          "新部署のメールを無効化する",
-          "不要な直接共有を確認して取り消す",
-          "グループの同期で直接共有が消えるのを待つ"
-        ]
+        "hint": "グループと直接共有は別々の権限です。"
       },
       "es": {
         "title": "Detectar acceso residual",
-        "scenario": "Una persona salió de finanzas y ya no pertenece al grupo. ¿Qué compruebas ahora?",
-        "hint": "Los grupos y las comparticiones directas conceden permisos independientes.",
-        "explanation": "La compartición directa aún permite editar. La persona propietaria debe revisar y retirar el permiso sobrante y confirmar el resultado.",
-        "options": [
-          "Desactivar el buzón de soporte",
-          "Revisar y revocar la compartición directa innecesaria",
-          "Esperar a que la sincronización del grupo retire el acceso directo"
-        ]
+        "hint": "Los grupos y las comparticiones directas conceden permisos independientes."
       }
     }
   },
   {
     "id": "ai-check-source",
-    "answer": 0,
-    "evidence": "claim: auto-delete.enabled = true by default\ninstalled version: 4.2\nsource cited: none",
     "topic": "aiSafety",
-    "level": "beginner",
-    "score": 50,
     "icon": "spark",
     "color": "violet",
+    "level": "beginner",
+    "score": 50,
     "text": {
       "zh-Hant": {
         "title": "查證 AI 提供的預設值",
-        "scenario": "AI 聲稱某項安全設定預設已啟用，但沒有附上來源。如何查證？",
-        "hint": "分辨版本的預設值和裝置的實際值。",
-        "explanation": "對照相同版本的官方文件，再檢查本機設定，可分辨預設值和實際值。",
-        "options": [
-          "核對對應版本的官方文件和實際設定",
-          "向同一個 AI 再問一次",
-          "以其他使用者的螢幕截圖作準"
-        ]
+        "hint": "分辨版本的預設值和裝置的實際值。"
       },
       "zh-Hans": {
         "title": "核实 AI 提供的默认值",
-        "scenario": "AI 声称某项安全设置默认启用，但没有附上来源。如何核实？",
-        "hint": "区分版本默认值与设备的实际值。",
-        "explanation": "对照相同版本的官方文档，再检查本机设置，可以区分默认值和实际值。",
-        "options": [
-          "核对对应版本的官方文档和实际设置",
-          "向同一个 AI 再问一次",
-          "以其他用户的屏幕截图为准"
-        ]
+        "hint": "区分版本默认值与设备的实际值。"
       },
       "en": {
         "title": "Check an AI claim about defaults",
-        "scenario": "An AI says a security setting is on by default and cites no source. How do you verify it?",
-        "hint": "Distinguish the version’s default from the device’s actual setting.",
-        "explanation": "Consult the documentation for the installed version and inspect the device. These checks separate the default from the current state.",
-        "options": [
-          "Check official docs for that version and the actual setting",
-          "Ask the same AI a second time",
-          "Treat another user’s screenshot as authoritative"
-        ]
+        "hint": "Distinguish the version’s default from the device’s actual setting."
       },
       "ja": {
         "title": "AI が示した既定値を検証する",
-        "scenario": "AI が出典を示さず、ある設定は既定で有効だと回答しました。どう確認しますか？",
-        "hint": "そのバージョンの既定値と端末の設定値を区別します。",
-        "explanation": "導入済みバージョンの公式文書と実機の設定を確認すれば、既定値と現在値を区別できます。",
-        "options": [
-          "対応する公式文書と実際の設定を確認する",
-          "同じ AI にもう一度質問する",
-          "別の利用者の画面を根拠とする"
-        ]
+        "hint": "そのバージョンの既定値と端末の設定値を区別します。"
       },
       "es": {
         "title": "Verificar un valor predeterminado sugerido por IA",
-        "scenario": "Una IA afirma sin citar fuentes que un ajuste viene activado. ¿Cómo lo verificas?",
-        "hint": "Distingue el valor predeterminado de la versión del valor actual.",
-        "explanation": "Consulta la documentación de la versión instalada y revisa el ajuste local para distinguir ambos valores.",
-        "options": [
-          "Consultar la documentación oficial de la versión y el ajuste real",
-          "Preguntar otra vez a la misma IA",
-          "Tomar como referencia la captura de otra persona"
-        ]
+        "hint": "Distingue el valor predeterminado de la versión del valor actual."
       }
     }
   },
   {
     "id": "ai-minimize-log-fields",
-    "answer": 2,
-    "evidence": "available fields: timestamp, status, email, session_token\nrequested report: failed sign-ins per hour",
     "topic": "aiSafety",
-    "level": "intermediate",
-    "score": 100,
     "icon": "spark",
     "color": "violet",
+    "level": "intermediate",
+    "score": 100,
     "text": {
       "zh-Hant": {
         "title": "整理交給助理的資料",
-        "scenario": "報告只需要每小時的登入失敗總數。哪種輸入最符合需要？",
-        "hint": "先在獲准環境計算，再讓助理摘要。",
-        "explanation": "按小時計算失敗次數後，分享獲准的時段和總數就足夠。",
-        "options": [
-          "上傳完整原始檔",
-          "刪除時間欄並保留帳戶資料",
-          "按小時彙總，只分享時段和失敗次數"
-        ]
+        "hint": "先在獲准環境計算，再讓助理摘要。"
       },
       "zh-Hans": {
         "title": "整理交给助手的数据",
-        "scenario": "报告只需要每小时的登录失败总数。哪种输入最符合需要？",
-        "hint": "先在获准环境计算，再让助手总结。",
-        "explanation": "按小时计算失败次数后，共享获准的时段和总数就足够。",
-        "options": [
-          "上传完整原始文件",
-          "删除时间字段并保留账户数据",
-          "按小时汇总，只共享时段和失败次数"
-        ]
+        "hint": "先在获准环境计算，再让助手总结。"
       },
       "en": {
         "title": "Prepare data for an assistant",
-        "scenario": "The report only needs total failed sign-ins per hour. Which input fits the task?",
-        "hint": "Aggregate in an approved environment before asking for a summary.",
-        "explanation": "Count failures by hour. Sharing the approved hour buckets and totals provides enough information.",
-        "options": [
-          "Upload the full raw file",
-          "Remove timestamps and keep account data",
-          "Aggregate and share only each hour and its failure count"
-        ]
+        "hint": "Aggregate in an approved environment before asking for a summary."
       },
       "ja": {
         "title": "アシスタントに渡すデータを整える",
-        "scenario": "必要なのは１時間ごとのログイン失敗数です。どの入力が適切ですか？",
-        "hint": "承認された環境で集計してから要約を頼みます。",
-        "explanation": "１時間ごとに集計し、共有が承認された時間帯と件数だけを渡せば十分です。",
-        "options": [
-          "元ファイル全体を渡す",
-          "時刻を削除してアカウント情報を残す",
-          "集計し、時間帯と失敗数だけを渡す"
-        ]
+        "hint": "承認された環境で集計してから要約を頼みます。"
       },
       "es": {
         "title": "Preparar datos para un asistente",
-        "scenario": "El informe solo necesita el total de accesos fallidos por hora. ¿Qué entrada encaja?",
-        "hint": "Agrega los datos en un entorno aprobado antes de pedir un resumen.",
-        "explanation": "Cuenta los fallos por hora. Basta con compartir los intervalos y totales aprobados.",
-        "options": [
-          "Subir el archivo original completo",
-          "Quitar las horas y conservar datos de las cuentas",
-          "Agregar y compartir solo cada hora y su número de fallos"
-        ]
+        "hint": "Agrega los datos en un entorno aprobado antes de pedir un resumen."
       }
     }
   }
